@@ -20,7 +20,13 @@ work/
 assets/
   css/style.css      Single shared stylesheet
   js/main.js         Mobile nav toggle only
-  images/            Empty — drop real photos/logos/screenshots here
+  images/
+    logos/           Client logo thumbnails used on the home-page work grid
+    about/           About-page photo
+    work/<slug>/     hero.jpg + gallery-N.jpg per case study
+    original/        Full-size, untouched originals pulled from the old
+                      Squarespace site (~39MB) — a backup, not used by any
+                      page. Safe to exclude from deploys.
 ```
 
 ## TODO before going live
@@ -29,13 +35,16 @@ assets/
   into every `mailto:` link and the footer.
 - **LinkedIn:** done — every link points to
   `https://www.linkedin.com/in/degrootesteven/`.
-- **Images:** every work page has a colored placeholder tile standing in for
-  the client logo, plus a dashed "gallery placeholder" box where real project
-  images should go (packaging, apparel, screens, social posts, etc.). Drop
-  files into `assets/images/` and replace the placeholder `<div>`s with
-  `<img>` tags.
-- **About photo:** same idea — `about.html` has a placeholder tile where a
-  headshot or workspace photo should go.
+- **Images:** done — every work page uses the real client logo as its hero
+  and a 4-6 image gallery pulled from the old site, resized to web-friendly
+  sizes (originals preserved in `assets/images/original/`). The heavy-metal
+  "Steven DeGroote" chrome wordmark from the old homepage was deliberately
+  left out as off-brand for a marketing/creative-lead portfolio — it's still
+  in the originals backup if you want it back.
+- **About photo:** using the hiking photo (`IMG_2226.jpg`) as a stand-in —
+  none of the three photos on the old site was a dedicated headshot. Swap in
+  a real headshot whenever you have one; just replace
+  `assets/images/about/steven.jpg`.
 - **Content trims from the old site:** confirmed — the About page drops the
   personality-test breakdown and pie chart (kept a short "How I work"
   paragraph instead) and drops the hobbies/pets paragraph.
