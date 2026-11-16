@@ -25,9 +25,8 @@ assets/
 
 ## TODO before going live
 
-- **Email:** `hello@stevendegroote.com` is a placeholder used in every
-  `mailto:` link and the footer. Replace with your real address (find/replace
-  across all files).
+- **Email:** done — `contact@stevendegroote.com` (Google Workspace) is wired
+  into every `mailto:` link and the footer.
 - **LinkedIn:** every `href="https://www.linkedin.com/"` is a placeholder —
   swap in your actual profile URL.
 - **Images:** every work page has a colored placeholder tile standing in for
