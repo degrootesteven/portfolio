@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Steven De Groote — Marketing &amp; Creative Lead</title>
-<meta name="description" content="Steven De Groote is a Marketing Communications &amp; Creative Lead specializing in brand development, digital marketing, and design.">
+<title>Steven De Groote — Director of Marketing &amp; Creative Lead</title>
+<meta name="description" content="Steven De Groote is a Director of Marketing &amp; Creative Lead specializing in brand development, digital marketing, e-commerce, and design.">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -15,6 +15,7 @@
     <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">&#9776;</button>
     <nav class="nav">
       <a href="index.html#work">Work</a>
+      <a href="index.html#experience">Experience</a>
       <a href="about.html">About</a>
       <a href="index.html#contact">Contact</a>
       <a class="linkedin" href="https://www.linkedin.com/in/degrootesteven/" target="_blank" rel="noopener" aria-label="LinkedIn">in</a>
@@ -24,20 +25,31 @@
 
 <main>
   <section class="hero container">
-    <p class="hero-eyebrow">Marketing &amp; Creative Lead</p>
-    <h1>I build brands, drive engagement, and ship design that performs.</h1>
+    <p class="hero-eyebrow">Director of Marketing &amp; Creative Lead</p>
+    <h1 data-split>I build brands, drive engagement, and ship design that performs.</h1>
     <p class="lede">
-      Marketing Communications and Creative Lead with a background in brand development,
-      digital marketing, social media, and graphic design — across spirits, legal, athletics,
-      healthcare, and nonprofit sectors.
+      Director of Marketing and Creative Lead with a background in brand development,
+      digital marketing, e-commerce, and graphic design — across industrial manufacturing,
+      automotive, spirits, legal, athletics, healthcare, and nonprofit sectors.
     </p>
     <div class="cta-row">
-      <a href="#work" class="btn btn-primary">See the work</a>
-      <a href="#contact" class="btn btn-ghost">Get in touch</a>
+      <a href="#work" class="btn btn-primary" data-magnetic>See the work</a>
+      <a href="#contact" class="btn btn-ghost" data-magnetic>Get in touch</a>
     </div>
   </section>
 
-  <section class="container">
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" data-dir="-1">
+      <span>Brand development</span><span class="o">Digital marketing</span><span>E-commerce</span>
+      <span class="o">Social media</span><span>Graphic design</span><span class="o">Creative direction</span>
+    </div>
+    <div class="marquee-track" data-dir="1">
+      <span class="o">Industrial</span><span>Automotive</span><span class="o">Spirits</span><span>Legal</span>
+      <span class="o">Athletics</span><span>Healthcare</span><span class="o">Nonprofit</span>
+    </div>
+  </div>
+
+  <section class="container" data-reveal>
     <div class="stats">
       <div class="stat">
         <span class="num">225%</span>
@@ -55,10 +67,16 @@
   </section>
 
   <section class="container" id="work">
-    <h2 class="section-title">Selected work</h2>
+    <div class="work-head">
+      <h2 class="section-title">Selected work</h2>
+      <div class="view-toggle" role="group" aria-label="Work layout" hidden>
+        <button type="button" data-view="list" aria-pressed="true">List</button>
+        <button type="button" data-view="grid" aria-pressed="false">Grid</button>
+      </div>
+    </div>
     <div class="work-grid">
 
-      <a href="work/wdc.html" class="work-card">
+      <a href="work/wdc.html" class="work-card" data-tag="Spirits" data-preview="assets/images/work/wdc/hero.jpg">
         <div class="tile"><img src="assets/images/logos/wdc.jpg" alt="Weiss Distilling Company logo" loading="lazy"></div>
         <div class="card-body">
           <h3>Weiss Distilling Company</h3>
@@ -67,7 +85,7 @@
         </div>
       </a>
 
-      <a href="work/tgc.html" class="work-card">
+      <a href="work/tgc.html" class="work-card" data-tag="Nonprofit" data-preview="assets/images/work/tgc/hero.jpg">
         <div class="tile"><img src="assets/images/logos/tgc.jpg" alt="The Guidance Center logo" loading="lazy"></div>
         <div class="card-body">
           <h3>The Guidance Center</h3>
@@ -76,7 +94,7 @@
         </div>
       </a>
 
-      <a href="work/emu.html" class="work-card">
+      <a href="work/emu.html" class="work-card" data-tag="Athletics" data-preview="assets/images/work/emu/hero.jpg">
         <div class="tile"><img src="assets/images/logos/emu.jpg" alt="Eastern Michigan University Athletics logo" loading="lazy"></div>
         <div class="card-body">
           <h3>Eastern Michigan University Athletics</h3>
@@ -85,7 +103,7 @@
         </div>
       </a>
 
-      <a href="work/hamaton.html" class="work-card">
+      <a href="work/hamaton.html" class="work-card" data-tag="Industrial" data-preview="assets/images/work/hamaton/hero.jpg">
         <div class="tile"><img src="assets/images/logos/hamaton.jpg" alt="Hamaton Inc. logo" loading="lazy"></div>
         <div class="card-body">
           <h3>Hamaton Inc.</h3>
@@ -94,7 +112,7 @@
         </div>
       </a>
 
-      <a href="work/dkdfs.html" class="work-card">
+      <a href="work/dkdfs.html" class="work-card" data-tag="Sports betting" data-preview="assets/images/work/dkdfs/hero.jpg">
         <div class="tile"><img src="assets/images/logos/dkdfs.jpg" alt="DK Daily Fantasy Sports logo" loading="lazy"></div>
         <div class="card-body">
           <h3>DK Daily Fantasy Sports</h3>
@@ -103,7 +121,7 @@
         </div>
       </a>
 
-      <a href="work/rush.html" class="work-card">
+      <a href="work/rush.html" class="work-card" data-tag="Esports" data-preview="assets/images/work/rush/hero.jpg">
         <div class="tile"><img src="assets/images/logos/rush.jpg" alt="Rush Esports logo" loading="lazy"></div>
         <div class="card-body">
           <h3>Rush</h3>
@@ -112,7 +130,7 @@
         </div>
       </a>
 
-      <a href="work/ddjc.html" class="work-card">
+      <a href="work/ddjc.html" class="work-card" data-tag="Live music" data-preview="assets/images/work/ddjc/hero.jpg">
         <div class="tile"><img src="assets/images/logos/ddjc.jpg" alt="Dirty Dog Jazz Cafe logo" loading="lazy"></div>
         <div class="card-body">
           <h3>Dirty Dog Jazz Cafe</h3>
@@ -124,10 +142,117 @@
     </div>
   </section>
 
+  <section class="container" id="experience">
+    <div class="work-head">
+      <h2 class="section-title">Experience</h2>
+      <span class="exp-hint">Select a role to expand</span>
+    </div>
+    <div class="exp-list">
+
+      <details class="exp-item" name="experience" data-reveal open>
+        <summary>
+          <span class="exp-years">2026 &ndash; Present</span>
+          <span class="exp-main"><span class="exp-co">Flotronics Automation</span><span class="exp-role">Director of Marketing</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Lead marketing, digital strategy, e-commerce, and sales enablement across Flotronics and its industrial brands: The Pneumatic Store, The Modular Solution, and IRONCLAW Dry Claw Vacuum Pumps.</li>
+            <li>Designed and built a 700+ page website for The Modular Solution in HTML, CSS, and JavaScript, from information architecture through deployment.</li>
+            <li>Concepted and launched IRONCLAW from the ground up: brand identity, positioning, sales collateral, and a complete Shopify store.</li>
+            <li>Manage e-commerce for The Pneumatic Store, supporting more than 250,000 SKUs, and lead a three-person marketing and e-commerce team.</li>
+            <li>Run email campaigns to 50K+ contacts at roughly 50% open and 3% click-through rates.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="exp-item" name="experience" data-reveal>
+        <summary>
+          <span class="exp-years">2024 &ndash; 2025</span>
+          <span class="exp-main"><span class="exp-co">Weiss Distilling Co.</span><span class="exp-role">Digital Marketing &amp; Creative Lead</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Owned digital marketing, creative direction, social, email, e-commerce, and brand initiatives, contributing to a 24% increase in online sales.</li>
+            <li>Grew Instagram engagement 150% in under six months with an integrated content strategy.</li>
+            <li>Wireframed the website and storefront redesign, reducing bounce rates by 30%.</li>
+            <li>Supported five major product launches and built co-branded cocktail partnerships with 15+ local bars and restaurants, contributing to a 20% increase in sales.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="exp-item" name="experience" data-reveal>
+        <summary>
+          <span class="exp-years">2022 &ndash; 2024</span>
+          <span class="exp-main"><span class="exp-co">Greaney Enterprises</span><span class="exp-role">Creative Marketing Manager / Brand Strategy / Consultant</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Led brand strategy, creative direction, and business development for automotive and industrial customers, including OEM and Tier 1 audiences.</li>
+            <li>Multi-channel campaigns contributed to a 25% year-over-year increase in inbound quote requests.</li>
+            <li>Technical collateral and pitch decks contributed to 15% faster RFP turnaround and three high-value contracts totaling more than $500K.</li>
+            <li>Digitized decades of sales and quote archives into a searchable system, cutting retrieval time by 80%, and built an inventory workflow that reduced material delays by 30%.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="exp-item" name="experience" data-reveal>
+        <summary>
+          <span class="exp-years">2022</span>
+          <span class="exp-main"><span class="exp-co">Koussan Law</span><span class="exp-role">Director of Marketing &amp; Digital Media</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Led digital marketing, brand strategy, creative direction, and social media for a Detroit-based law firm.</li>
+            <li>SEO and content strategy increased website traffic by approximately 50%.</li>
+            <li>Data-driven social strategy increased engagement by 115% within one month.</li>
+            <li>Used Google Analytics to evaluate conversions, click-through rates, and ROI and refine strategy.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="exp-item" name="experience" data-reveal>
+        <summary>
+          <span class="exp-years">2022</span>
+          <span class="exp-main"><span class="exp-co">Pinnacle GI Partners</span><span class="exp-role">Marketing Manager &amp; Business Development Lead</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Developed marketing, branding, and business development strategies for gastroenterology practices and outpatient centers, contributing to approximately 160% company growth.</li>
+            <li>Helped launch new centers in three major Michigan markets.</li>
+            <li>Built team KPIs and coaching that improved team performance by approximately 70% within three months.</li>
+            <li>Supported local SEO with optimized listings, service content, landing pages, and search-performance analysis.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="exp-item" name="experience" data-reveal>
+        <summary>
+          <span class="exp-years">2018 &ndash; 2022</span>
+          <span class="exp-main"><span class="exp-co">The Guidance Center</span><span class="exp-role">Marketing &amp; Communications Specialist / Graphic Designer</span></span>
+          <span class="exp-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="exp-body">
+          <ul>
+            <li>Managed marketing, communications, and design for 26 departments of a large nonprofit, keeping the brand consistent across internal and external audiences.</li>
+            <li>Agency-wide campaigns and event promotions increased campaign reach by approximately 20%.</li>
+            <li>Supported marketing for 100+ programs, fundraisers, and community events that contributed to approximately $4 million in fundraising revenue.</li>
+            <li>Tailored materials for more than 15 demographic groups and supported donor communications that helped keep retention above 85%.</li>
+          </ul>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
   <section class="contact-cta container" id="contact">
-    <h2>Let's work together.</h2>
+    <h2 data-split>Let's work together.</h2>
     <p>Open to marketing, creative, and brand leadership roles.</p>
-    <a href="mailto:contact@stevendegroote.com" class="btn btn-primary">contact@stevendegroote.com</a>
+    <a href="mailto:contact@stevendegroote.com" class="btn btn-primary" data-magnetic>contact@stevendegroote.com</a>
   </section>
 </main>
 
@@ -143,5 +268,6 @@
 </footer>
 
 <script src="assets/js/main.js"></script>
+<script src="assets/js/home.js"></script>
 </body>
 </html>

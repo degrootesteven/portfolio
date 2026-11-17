@@ -1,0 +1,517 @@
+// Homepage interactions. Everything here is progressive enhancement: with JS
+// off (or prefers-reduced-motion on) the page is the plain static layout.
+(function () {
+  "use strict";
+
+  var doc = document;
+  var root = doc.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function all(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
+
+  /* ---------- Split headlines into masked words ---------- */
+
+  function splitWords(el) {
+    var words = el.textContent.trim().split(/\s+/);
+    el.setAttribute("aria-label", words.join(" "));
+    el.textContent = "";
+    words.forEach(function (word, i) {
+      var outer = doc.createElement("span");
+      var inner = doc.createElement("span");
+      outer.className = "w";
+      outer.setAttribute("aria-hidden", "true");
+      inner.className = "wi";
+      inner.style.setProperty("--i", i);
+      inner.textContent = word;
+      outer.appendChild(inner);
+      el.appendChild(outer);
+      if (i < words.length - 1) el.appendChild(doc.createTextNode(" "));
+    });
+  }
+
+  /* ---------- Reveal on scroll + stat count-up ---------- */
+
+  function countUp(el, finalText) {
+    var m = finalText.match(/^(\D*)([\d.]+)(\D*)$/);
+    if (!m) { el.textContent = finalText; return; }
+    var target = parseFloat(m[2]);
+    var start = null;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = clamp((ts - start) / 1400, 0, 1);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = m[1] + Math.round(target * eased) + m[3];
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function initReveals() {
+    var hero = doc.querySelector(".hero");
+    if (hero) {
+      all(".hero-eyebrow, .lede, .cta-row", hero).forEach(function (el, i) {
+        el.setAttribute("data-reveal", "");
+        el.style.setProperty("--d", 300 + i * 120 + "ms");
+      });
+    }
+    all("[data-split]").forEach(splitWords);
+
+    var stats = all(".stat .num");
+    var finals = stats.map(function (el) { return el.textContent; });
+    if (!reduce) {
+      stats.forEach(function (el) {
+        el.textContent = el.textContent.replace(/[\d.]+/, "0");
+      });
+    }
+    all(".stat").forEach(function (el, i) { el.style.setProperty("--d", i * 120 + "ms"); });
+
+    root.classList.add("reveal-ready");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        el.classList.add("is-in");
+        io.unobserve(el);
+        var num = el.querySelector(".num");
+        if (num && !reduce) countUp(num, finals[stats.indexOf(num)]);
+      });
+    }, { threshold: 0.15 });
+
+    all("[data-reveal], [data-split], .stat").forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---------- Scroll progress bar + auto-hiding header ---------- */
+
+  function initScroll() {
+    var bar = doc.createElement("div");
+    bar.className = "scroll-progress";
+    bar.setAttribute("aria-hidden", "true");
+    doc.body.appendChild(bar);
+
+    var header = doc.querySelector(".site-header");
+    var nav = doc.querySelector(".nav");
+    var lastY = window.scrollY;
+    var ticking = false;
+
+    function update() {
+      var y = window.scrollY;
+      var max = root.scrollHeight - window.innerHeight;
+      bar.style.transform = "scaleX(" + (max > 0 ? clamp(y / max, 0, 1) : 0) + ")";
+      if (header) {
+        var menuOpen = nav && nav.classList.contains("open");
+        if (y > 120 && y > lastY + 4 && !menuOpen) header.classList.add("is-hidden");
+        else if (y < lastY - 4 || y <= 120) header.classList.remove("is-hidden");
+      }
+      lastY = y;
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+
+  /* ---------- Marquee: two opposing rows, steered by scroll, hover and drag ---------- */
+
+  function initMarquee() {
+    var marquee = doc.querySelector(".marquee");
+    if (!marquee || reduce) return;
+
+    var rows = all(".marquee-track", marquee).map(function (track) {
+      var set = Array.prototype.slice.call(track.children);
+      var width = track.scrollWidth;
+      // Repeat the set enough times that the row never runs out on wide screens.
+      for (var n = 0; n < Math.ceil(window.innerWidth / width) + 1; n++) {
+        set.forEach(function (child) { track.appendChild(child.cloneNode(true)); });
+      }
+      return { el: track, width: width, dir: parseFloat(track.getAttribute("data-dir")) || -1, pos: 0 };
+    });
+
+    var BASE = 0.7;          // px per frame at rest
+    var hovered = false;
+    var dragging = false;
+    var dragVel = 0;         // px per frame, from the last drag movement
+    var lastX = 0;
+    var scrollVel = 0;
+    var lastY = window.scrollY;
+    var inView = true;
+
+    // Scrolling pushes the top row one way and the bottom row the other.
+    window.addEventListener("scroll", function () {
+      var dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      scrollVel = clamp(scrollVel + dy * 0.25, -60, 60);
+    }, { passive: true });
+
+    marquee.addEventListener("mouseenter", function () { hovered = true; });
+    marquee.addEventListener("mouseleave", function () { hovered = false; });
+
+    marquee.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      lastX = e.clientX;
+      dragVel = 0;
+      marquee.classList.add("is-dragging");
+      marquee.setPointerCapture(e.pointerId);
+    });
+    marquee.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      dragVel = e.clientX - lastX;
+      lastX = e.clientX;
+      // The row follows the pointer 1:1 while dragging (pos grows as content moves left).
+      rows.forEach(function (row) { row.pos -= dragVel; });
+    });
+    function endDrag() {
+      dragging = false;
+      marquee.classList.remove("is-dragging");
+    }
+    marquee.addEventListener("pointerup", endDrag);
+    marquee.addEventListener("pointercancel", endDrag);
+
+    new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+    }).observe(marquee);
+
+    var speed = 1;           // eases toward 0.3 while hovered, 1 otherwise
+    var skew = 0;
+
+    (function tick() {
+      requestAnimationFrame(tick);
+      if (!inView) return;
+
+      speed = lerp(speed, hovered ? 0.3 : 1, 0.08);
+      scrollVel *= 0.92;
+      if (!dragging) dragVel *= 0.94;
+
+      var skewTarget = dragging ? dragVel * 0.3 : -scrollVel * 0.15;
+      rows.forEach(function (row) {
+        // move = screen-space px this frame (negative = left). dir -1 drifts left, +1 drifts right.
+        // Scrolling down speeds each row along its own direction; releasing a drag adds inertia.
+        var move = dragging ? 0 : row.dir * (BASE * speed + scrollVel * 0.5) + dragVel;
+        // pos increases as the row moves left, so subtract.
+        row.pos = (((row.pos - move) % row.width) + row.width) % row.width;
+        row.el.style.transform = "translate3d(" + -row.pos + "px,0,0)";
+      });
+      skew = lerp(skew, clamp(skewTarget, -8, 8), 0.15);
+      marquee.style.setProperty("--skew", skew.toFixed(2) + "deg");
+    })();
+  }
+
+  /* ---------- Custom cursor, magnetic buttons, hero spotlight ---------- */
+
+  var mouse = { x: -100, y: -100 };
+  var needFrame = null;
+  var frameFns = [];
+
+  function requestFrame() {
+    if (needFrame) return;
+    needFrame = requestAnimationFrame(function () {
+      needFrame = null;
+      var again = false;
+      frameFns.forEach(function (fn) { if (fn()) again = true; });
+      if (again) requestFrame();
+    });
+  }
+
+  function initCursor() {
+    var dot = doc.createElement("div");
+    var ring = doc.createElement("div");
+    var label = doc.createElement("span");
+    dot.className = "cursor-dot";
+    ring.className = "cursor-ring";
+    ring.appendChild(label);
+    [dot, ring].forEach(function (el) {
+      el.setAttribute("aria-hidden", "true");
+      doc.body.appendChild(el);
+    });
+
+    var pos = { x: -100, y: -100 };
+
+    frameFns.push(function () {
+      pos.x = lerp(pos.x, mouse.x, 0.2);
+      pos.y = lerp(pos.y, mouse.y, 0.2);
+      dot.style.transform = "translate3d(" + mouse.x + "px," + mouse.y + "px,0)";
+      ring.style.transform = "translate3d(" + pos.x + "px," + pos.y + "px,0)";
+      return Math.abs(pos.x - mouse.x) > 0.1 || Math.abs(pos.y - mouse.y) > 0.1;
+    });
+
+    doc.addEventListener("mouseover", function (e) {
+      var view = e.target.closest && e.target.closest(".work-row, .work-card");
+      var drag = e.target.closest && e.target.closest(".marquee");
+      var exp = e.target.closest && e.target.closest(".exp-item summary");
+      var link = e.target.closest && e.target.closest("a, button, [data-magnetic]");
+      ring.classList.toggle("is-view", !!(view || drag || exp));
+      ring.classList.toggle("is-link", !view && !drag && !exp && !!link);
+      label.textContent = view ? "View" : drag ? "Drag" : exp ? (exp.parentNode.open ? "Close" : "Open") : "";
+    });
+    // A click toggles the role, so refresh the label right after.
+    doc.addEventListener("click", function (e) {
+      var exp = e.target.closest && e.target.closest(".exp-item summary");
+      if (exp) setTimeout(function () { label.textContent = exp.parentNode.open ? "Close" : "Open"; }, 0);
+    });
+    doc.addEventListener("mousedown", function () { ring.classList.add("is-down"); });
+    doc.addEventListener("mouseup", function () { ring.classList.remove("is-down"); });
+    doc.documentElement.addEventListener("mouseleave", function () {
+      dot.classList.remove("is-on");
+      ring.classList.remove("is-on");
+    });
+    doc.documentElement.addEventListener("mouseenter", function () {
+      dot.classList.add("is-on");
+      ring.classList.add("is-on");
+    });
+    doc.addEventListener("mousemove", function (e) {
+      if (root.classList.contains("has-cursor")) return;
+      // First move: snap the ring to the pointer instead of sliding in from the corner.
+      root.classList.add("has-cursor");
+      pos.x = e.clientX;
+      pos.y = e.clientY;
+      dot.classList.add("is-on");
+      ring.classList.add("is-on");
+    });
+  }
+
+  function initMagnetic() {
+    all("[data-magnetic]").forEach(function (el) {
+      el.addEventListener("mousemove", function (e) {
+        var r = el.getBoundingClientRect();
+        var dx = e.clientX - (r.left + r.width / 2);
+        var dy = e.clientY - (r.top + r.height / 2);
+        el.style.transform = "translate(" + dx * 0.25 + "px," + dy * 0.35 + "px)";
+      });
+      el.addEventListener("mouseleave", function () { el.style.transform = ""; });
+    });
+  }
+
+  function initSpotlight() {
+    var hero = doc.querySelector(".hero");
+    if (!hero) return;
+    var spot = doc.createElement("div");
+    spot.className = "spotlight";
+    spot.setAttribute("aria-hidden", "true");
+    doc.body.appendChild(spot);
+    hero.addEventListener("mousemove", function (e) {
+      spot.style.setProperty("--mx", e.clientX + "px");
+      spot.style.setProperty("--my", e.clientY + "px");
+      spot.classList.add("is-lit");
+    });
+    hero.addEventListener("mouseleave", function () { spot.classList.remove("is-lit"); });
+  }
+
+  /* ---------- Work: list view with hover preview, or card grid ---------- */
+
+  function initWork() {
+    var section = doc.getElementById("work");
+    var grid = section && section.querySelector(".work-grid");
+    var toggle = section && section.querySelector(".view-toggle");
+    if (!grid) return;
+
+    var cards = all(".work-card", grid);
+
+    // Card tilt + cursor-following sheen (grid view).
+    if (finePointer && !reduce) {
+      cards.forEach(function (card) {
+        card.addEventListener("mousemove", function (e) {
+          var r = card.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width;
+          var py = (e.clientY - r.top) / r.height;
+          card.style.setProperty("--ry", (px - 0.5) * 8 + "deg");
+          card.style.setProperty("--rx", (0.5 - py) * 8 + "deg");
+          card.style.setProperty("--sx", px * 100 + "%");
+          card.style.setProperty("--sy", py * 100 + "%");
+        });
+        card.addEventListener("mouseleave", function () {
+          card.style.removeProperty("--rx");
+          card.style.removeProperty("--ry");
+        });
+      });
+    }
+
+    // List view is only for devices that can hover; touch keeps the grid.
+    if (!finePointer) return;
+
+    var list = doc.createElement("div");
+    list.className = "work-list";
+    var preview = doc.createElement("div");
+    preview.className = "work-preview";
+    preview.setAttribute("aria-hidden", "true");
+    var previewInner = doc.createElement("div");
+    previewInner.className = "work-preview-inner";
+    preview.appendChild(previewInner);
+
+    var rows = cards.map(function (card, i) {
+      var row = doc.createElement("a");
+      row.className = "work-row";
+      row.href = card.getAttribute("href");
+      row.style.setProperty("--d", i * 70 + "ms");
+      row.setAttribute("data-reveal", "");
+
+      var idx = doc.createElement("span");
+      idx.className = "work-idx";
+      idx.textContent = (i < 9 ? "0" : "") + (i + 1);
+      var title = doc.createElement("span");
+      title.className = "work-title";
+      title.textContent = card.querySelector("h3").textContent;
+      var tag = doc.createElement("span");
+      tag.className = "work-tag";
+      tag.textContent = card.getAttribute("data-tag") || "";
+      var arrow = doc.createElement("span");
+      arrow.className = "work-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      [idx, title, tag, arrow].forEach(function (el) { row.appendChild(el); });
+      list.appendChild(row);
+
+      var img = doc.createElement("img");
+      img.src = card.getAttribute("data-preview");
+      img.alt = "";
+      img.decoding = "async";
+      previewInner.appendChild(img);
+      row._img = img;
+      return row;
+    });
+
+    grid.parentNode.insertBefore(list, grid.nextSibling);
+    doc.body.appendChild(preview);
+
+    var cur = { x: 0, y: 0, rot: 0 };
+    var target = { x: 0, y: 0 };
+    var active = null;
+
+    function place(x, y) {
+      var w = preview.offsetWidth, h = preview.offsetHeight;
+      target.x = clamp(x + 32, 16, window.innerWidth - w - 16);
+      target.y = clamp(y - h / 2, 16, window.innerHeight - h - 16);
+    }
+
+    frameFns.push(function () {
+      var speed = reduce ? 1 : 0.14;
+      var dx = target.x - cur.x;
+      cur.x = lerp(cur.x, target.x, speed);
+      cur.y = lerp(cur.y, target.y, speed);
+      cur.rot = lerp(cur.rot, clamp(dx * 0.05, -9, 9), 0.2);
+      preview.style.transform =
+        "translate3d(" + cur.x + "px," + cur.y + "px,0) rotate(" + (reduce ? 0 : cur.rot) + "deg)";
+      return Math.abs(dx) > 0.1 || Math.abs(target.y - cur.y) > 0.1 || Math.abs(cur.rot) > 0.05;
+    });
+
+    function show(row) {
+      if (active === row) return;
+      active = row;
+      rows.forEach(function (r) { r._img.classList.toggle("on", r === row); });
+      list.classList.add("has-active");
+      preview.classList.add("on");
+    }
+    function hide() {
+      active = null;
+      list.classList.remove("has-active");
+      preview.classList.remove("on");
+    }
+
+    rows.forEach(function (row) {
+      row.addEventListener("mouseenter", function (e) {
+        if (!preview.classList.contains("on")) {
+          // Start at the pointer so the preview doesn't fly in from a corner.
+          place(e.clientX, e.clientY);
+          cur.x = target.x;
+          cur.y = target.y;
+        }
+        show(row);
+      });
+      row.addEventListener("mousemove", function (e) {
+        place(e.clientX, e.clientY);
+        requestFrame();
+      });
+      row.addEventListener("mouseleave", hide);
+      row.addEventListener("focus", function () {
+        if (!row.matches(":focus-visible")) return;
+        var r = row.getBoundingClientRect();
+        place(r.right - 360, r.top + r.height / 2);
+        show(row);
+        requestFrame();
+      });
+      row.addEventListener("blur", hide);
+    });
+    window.addEventListener("scroll", hide, { passive: true });
+
+    // List/Grid switch, remembered between visits.
+    var view = "list";
+    try { view = localStorage.getItem("work-view") || "list"; } catch (e) { /* private mode */ }
+    function setView(v) {
+      view = v;
+      section.setAttribute("data-view", v);
+      if (toggle) {
+        all("button", toggle).forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false");
+        });
+      }
+      hide();
+      try { localStorage.setItem("work-view", v); } catch (e) { /* private mode */ }
+    }
+    if (toggle) {
+      toggle.hidden = false;
+      toggle.addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (btn) setView(btn.getAttribute("data-view"));
+      });
+    }
+    setView(view);
+    list.classList.add("is-ready");
+  }
+
+  /* ---------- Experience: sheen follows the pointer over each role ---------- */
+
+  function initExperience() {
+    all(".exp-item summary").forEach(function (summary) {
+      summary.addEventListener("mousemove", function (e) {
+        var r = summary.getBoundingClientRect();
+        summary.style.setProperty("--sx", e.clientX - r.left + "px");
+        summary.style.setProperty("--sy", e.clientY - r.top + "px");
+      });
+    });
+  }
+
+  /* ---------- Fade out before navigating to another page ---------- */
+
+  function initPageExit() {
+    doc.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.target && a.target !== "_self") return;
+      var url = new URL(a.href, location.href);
+      if (["http:", "https:", "file:"].indexOf(url.protocol) < 0) return;
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      e.preventDefault();
+      doc.body.classList.add("is-leaving");
+      setTimeout(function () { location.href = a.href; }, 260);
+    });
+    // Back/forward cache can restore the page in its faded-out state.
+    window.addEventListener("pageshow", function () { doc.body.classList.remove("is-leaving"); });
+  }
+
+  /* ---------- Boot ---------- */
+
+  function boot() {
+    initWork(); // builds the list rows, so it must run before initReveals() observes them
+    initReveals();
+    initScroll();
+    initMarquee();
+    if (!reduce) initPageExit();
+    if (finePointer) {
+      initMagnetic();
+      initSpotlight();
+      initExperience();
+      if (!reduce) initCursor();
+      doc.addEventListener("mousemove", function (e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        requestFrame();
+      }, { passive: true });
+    }
+  }
+
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
