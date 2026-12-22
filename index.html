@@ -284,6 +284,22 @@
   <section class="contact-cta container" id="contact">
     <h2 class="vb-heading">Let's work together.</h2>
     <p>Open to marketing, creative, and brand leadership roles.</p>
+    <form class="contact-form" id="contact-form" data-endpoint="https://script.google.com/a/macros/stevendegroote.com/s/AKfycbyiO9NsNWyfHF7DrzT1eis-TV3yS5otfvpMM-m4Z1oub3zmr1BjWlubIkaMPQat1iMZ/exec" data-site-key="6Le3kU4uAAAAAGU8vKDvg9Et1kU33xAEN4r_MxZa" method="post">
+      <fieldset disabled>
+        <div class="contact-fields">
+          <label>Name <input name="name" autocomplete="name" maxlength="100" required></label>
+          <label>Email <input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        </div>
+        <label>Message <textarea name="message" rows="6" maxlength="5000" required></textarea></label>
+        <div class="contact-honeypot" aria-hidden="true">
+          <label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <div class="g-recaptcha" data-theme="dark"></div>
+        <button type="submit" class="btn btn-primary">Send message</button>
+      </fieldset>
+      <p class="contact-status" role="status">The contact form is being set up. Please email me directly for now.</p>
+      <p class="contact-privacy">This form uses reCAPTCHA. Google's <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+    </form>
     <a href="mailto:contact@stevendegroote.com" class="btn btn-primary" data-magnetic>contact@stevendegroote.com</a>
   </section>
 </main>
@@ -301,5 +317,6 @@
 
 <script src="assets/js/main.js"></script>
 <script src="assets/js/home.js"></script>
+<script src="assets/js/contact.js"></script>
 </body>
 </html>

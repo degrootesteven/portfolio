@@ -1,8 +1,9 @@
 # stevendegroote.com — rebuild
 
-Static HTML/CSS/JS portfolio. No build step, no dependencies, no external
-fonts/CDNs — open `index.html` directly in a browser or serve the folder
-with any static file server.
+Static HTML/CSS/JS portfolio. No build step or dependencies — open `index.html`
+directly in a browser or serve the folder with any static file server. When
+enabled, the contact form loads Google reCAPTCHA.
+
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
@@ -55,6 +56,26 @@ assets/
 - **Domain:** this is just files — pointing stevendegroote.com at wherever
   you host this (Netlify, Cloudflare Pages, GitHub Pages, etc.) is a separate
   step at your registrar/DNS, and not something I've touched.
+
+## Contact form setup
+
+The form remains disabled until its Apps Script endpoint is configured; the
+email link remains available. The mail handler is in `contact/Code.gs`. It
+validates inputs, checks a honeypot, verifies reCAPTCHA server-side and limits
+attempts to 30 per hour across all visitors. This shared limit can be exhausted
+by abuse; it and reCAPTCHA reduce spam but do not eliminate it. Apps Script
+execution and email quotas also apply.
+
+The handler requires an Apps Script web app deployed to execute as the owner
+and accessible to visitors, with the secret stored in a script property named
+`RECAPTCHA_SECRET`. Never put that secret in this repository or in the browser.
+Set the homepage form's `data-endpoint` to the deployed `/exec` URL, then test
+delivery and error cases before publishing the site. The registered site key
+is public; permitted domains must also be configured in reCAPTCHA and in the
+handler's `ALLOWED_HOSTS` list. The local `file:` preview cannot complete a
+domain-restricted reCAPTCHA.
+
+Run the handler's local tests with `node --test tests/contact.test.js`.
 
 ## Local preview
 
