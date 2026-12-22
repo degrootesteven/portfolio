@@ -14,6 +14,7 @@ headings animate once on entering view. Reduced motion keeps all boards still.
 Before each title change, the main board has a one-in-ten chance of playing a
 15-second automatic Pong match. It restores the current name and title afterward,
 then resumes rotation and checks again before later title changes.
+Both paddles track the ball fast enough to sustain rallies on the four-row court.
 The easter egg is disabled for reduced motion and never affects the static header.
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.

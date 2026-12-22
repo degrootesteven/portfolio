@@ -186,6 +186,40 @@ test("reduced motion disables Pong and leaves the board static", () => {
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
 });
 
+test("Pong returns at least three shots instead of scoring on every crossing", () => {
+  const app = homepage();
+  app.advance(10000);
+  let previousColumn = null;
+  let previousScore = 0;
+  let direction = 0;
+  let leftReturns = 0;
+  let rightReturns = 0;
+  let score = 0;
+  for (let frame = 0; frame < 100; frame++) {
+    app.advance(140);
+    const cells = app.frame();
+    score = Number(cells[0][9][0]) + Number(cells[0][12][0]);
+    if (score !== previousScore) { previousColumn = null; direction = 0; }
+    const ball = cells.flat().findIndex(([, color]) => color === "#f3f2ee");
+    if (ball >= 0) {
+      const column = ball % 22;
+      if (previousColumn !== null) {
+        const movement = Math.sign(column - previousColumn);
+        if (movement && direction && movement !== direction) {
+          if (movement > 0) leftReturns++;
+          else rightReturns++;
+        }
+        if (movement) direction = movement;
+      }
+      previousColumn = column;
+    }
+    previousScore = score;
+  }
+  assert.ok(leftReturns >= 1 && rightReturns >= 1 && leftReturns + rightReturns >= 3,
+    `Expected rallies from both paddles; got ${leftReturns} left returns, ${rightReturns} right returns, and ${score} points`);
+  assert.ok(score <= 1, `Too many missed shots: ${score} points`);
+});
+
 test("leaving during Pong clears its timers and restores the normal board", () => {
   const app = homepage();
   app.advance(10000);

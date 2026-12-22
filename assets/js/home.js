@@ -211,8 +211,9 @@
     }
 
     function step() {
-      left += clamp(y - 0.5 - left, -0.12, 0.12);
-      right += clamp(y - 0.5 - right, -0.16, 0.16);
+      // Paddles must track faster than the ball's vertical movement to sustain rallies.
+      left += clamp(y - 0.5 - left, -0.45, 0.45);
+      right += clamp(y - 0.5 - right, -0.45, 0.45);
       left = clamp(left, 0, height - 2);
       right = clamp(right, 0, height - 2);
       x += dx;
