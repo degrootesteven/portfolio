@@ -290,7 +290,7 @@ img {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   padding: 48px 0;
   border-top: 1px solid var(--border);
@@ -307,6 +307,10 @@ img {
 .stat .label {
   color: var(--text-dim);
   font-size: 0.9rem;
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
