@@ -1,5 +1,25 @@
 // Shared navigation and case-study galleries.
 document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".wordmark").forEach(function (wordmark) {
+    var name = wordmark.textContent.trim();
+    var board = document.createElement("span");
+    board.className = "wordmark-board";
+    board.setAttribute("aria-hidden", "true");
+    name.toUpperCase().split("").forEach(function (letter) {
+      var cell = document.createElement("span");
+      cell.className = "vb-cell";
+      var face = document.createElement("span");
+      face.className = "vb-face";
+      face.textContent = letter === " " ? "\u00a0" : letter;
+      cell.appendChild(face);
+      board.appendChild(cell);
+    });
+    wordmark.setAttribute("aria-label", name);
+    wordmark.textContent = "";
+    wordmark.appendChild(board);
+    wordmark.classList.add("is-vb-wordmark");
+  });
+
   var icon = document.querySelector('link[rel="icon"]');
   if (icon) {
     var staticIcon = icon.href;

@@ -69,6 +69,26 @@ img {
   color: var(--text);
 }
 
+.wordmark.is-vb-wordmark {
+  --vb-cell: clamp(9px, 1.8vw, 14px);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.wordmark-board {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #050506;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.wordmark-board .vb-cell {
+  width: var(--vb-cell);
+  flex: none;
+}
+
 .nav {
   display: flex;
   align-items: center;

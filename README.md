@@ -16,6 +16,9 @@ reduced or JavaScript is unavailable. Favicon animation support varies by browse
 
 Outlined marquee words fill solid white on hover.
 
+The shared header name uses static split-flap cells on every page, keeping its
+homepage link and accessible name. Without JavaScript, it remains plain text.
+
 ## Structure
 
 ```
