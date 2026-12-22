@@ -12,9 +12,9 @@
 
   form.action = endpoint;
   var script = document.createElement("script");
-  script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+  script.src = "https://www.google.com/recaptcha/api.js?onload=contactRecaptchaReady&render=explicit";
   script.async = true;
-  script.onload = function () {
+  window.contactRecaptchaReady = function () {
     try {
       var widgetId = window.grecaptcha.render(widget, {
         sitekey: siteKey,

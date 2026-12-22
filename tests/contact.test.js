@@ -112,12 +112,18 @@ function client(endpoint) {
     createElement: () => ({}),
     head: { appendChild(element) { script = element; } }
   };
-  const window = { grecaptcha: {
-    render: (element, options) => { renderOptions = options; return 0; },
-    getResponse: () => token
-  } };
+  const window = { grecaptcha: {} };
   vm.runInNewContext(clientSource, { document, window, console });
   return { form, fields, status, getScript: () => script, setToken: value => { token = value; },
+    ready() {
+      window.grecaptcha = {
+        render: (element, options) => { renderOptions = options; return 0; },
+        getResponse: () => token
+      };
+      const callback = new URL(script.src).searchParams.get("onload");
+      assert.equal(typeof window[callback], "function");
+      window[callback]();
+    },
     getRenderOptions: () => renderOptions,
     submit() { let prevented = false; listener({ preventDefault() { prevented = true; } }); return prevented; } };
 }
@@ -135,7 +141,10 @@ test("form stays disabled until a valid endpoint and reCAPTCHA are ready", () =>
   ]) {
     const app = client(endpoint);
     assert.equal(app.fields.disabled, true);
-    app.getScript().onload();
+    if (app.getScript().onload) app.getScript().onload();
+    assert.equal(app.fields.disabled, true);
+    assert.equal(app.getRenderOptions(), undefined);
+    app.ready();
     assert.equal(app.fields.disabled, false);
     assert.equal(app.getRenderOptions().sitekey, "site-key");
     assert.equal(app.getRenderOptions().theme, "dark");

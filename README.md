@@ -81,6 +81,9 @@ is public; permitted domains must also be configured in reCAPTCHA and in the
 handler's `ALLOWED_HOSTS` list. The local `file:` preview cannot complete a
 domain-restricted reCAPTCHA.
 
+The client renders the widget from Google's `onload` readiness callback, not the
+script element's load event, because the latter can fire before the API is ready.
+
 Run the handler's local tests with `node --test tests/contact.test.js`.
 
 ## Local preview
