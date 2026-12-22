@@ -14,6 +14,8 @@ headings animate once on entering view. Reduced motion keeps all boards still.
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.
 
+Outlined marquee words fill solid white on hover.
+
 ## Structure
 
 ```

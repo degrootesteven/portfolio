@@ -892,6 +892,11 @@ body.is-leaving { opacity: 0; }
   -webkit-text-stroke: 1px var(--text-dim);
 }
 
+.marquee-track span:nth-child(even):hover {
+  color: #fff;
+  -webkit-text-stroke-color: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { width: auto; flex-wrap: wrap; white-space: normal; }
 }
