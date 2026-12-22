@@ -380,9 +380,8 @@
     })();
   }
 
-  /* ---------- Custom cursor, magnetic buttons, hero spotlight ---------- */
+  /* ---------- Magnetic buttons and hero spotlight ---------- */
 
-  var mouse = { x: -100, y: -100 };
   var needFrame = null;
   var frameFns = [];
 
@@ -393,63 +392,6 @@
       var again = false;
       frameFns.forEach(function (fn) { if (fn()) again = true; });
       if (again) requestFrame();
-    });
-  }
-
-  function initCursor() {
-    var dot = doc.createElement("div");
-    var ring = doc.createElement("div");
-    var label = doc.createElement("span");
-    dot.className = "cursor-dot";
-    ring.className = "cursor-ring";
-    ring.appendChild(label);
-    [dot, ring].forEach(function (el) {
-      el.setAttribute("aria-hidden", "true");
-      doc.body.appendChild(el);
-    });
-
-    var pos = { x: -100, y: -100 };
-
-    frameFns.push(function () {
-      pos.x = lerp(pos.x, mouse.x, 0.2);
-      pos.y = lerp(pos.y, mouse.y, 0.2);
-      dot.style.transform = "translate3d(" + mouse.x + "px," + mouse.y + "px,0)";
-      ring.style.transform = "translate3d(" + pos.x + "px," + pos.y + "px,0)";
-      return Math.abs(pos.x - mouse.x) > 0.1 || Math.abs(pos.y - mouse.y) > 0.1;
-    });
-
-    doc.addEventListener("mouseover", function (e) {
-      var view = e.target.closest && e.target.closest(".work-row, .work-card");
-      var drag = e.target.closest && e.target.closest(".marquee");
-      var exp = e.target.closest && e.target.closest(".exp-item summary");
-      var link = e.target.closest && e.target.closest("a, button, [data-magnetic]");
-      ring.classList.toggle("is-view", !!(view || drag || exp));
-      ring.classList.toggle("is-link", !view && !drag && !exp && !!link);
-      label.textContent = view ? "View" : drag ? "Drag" : exp ? (exp.parentNode.open ? "Close" : "Open") : "";
-    });
-    // A click toggles the role, so refresh the label right after.
-    doc.addEventListener("click", function (e) {
-      var exp = e.target.closest && e.target.closest(".exp-item summary");
-      if (exp) setTimeout(function () { label.textContent = exp.parentNode.open ? "Close" : "Open"; }, 0);
-    });
-    doc.addEventListener("mousedown", function () { ring.classList.add("is-down"); });
-    doc.addEventListener("mouseup", function () { ring.classList.remove("is-down"); });
-    doc.documentElement.addEventListener("mouseleave", function () {
-      dot.classList.remove("is-on");
-      ring.classList.remove("is-on");
-    });
-    doc.documentElement.addEventListener("mouseenter", function () {
-      dot.classList.add("is-on");
-      ring.classList.add("is-on");
-    });
-    doc.addEventListener("mousemove", function (e) {
-      if (root.classList.contains("has-cursor")) return;
-      // First move: snap the ring to the pointer instead of sliding in from the corner.
-      root.classList.add("has-cursor");
-      pos.x = e.clientX;
-      pos.y = e.clientY;
-      dot.classList.add("is-on");
-      ring.classList.add("is-on");
     });
   }
 
@@ -686,12 +628,6 @@
       initMagnetic();
       initSpotlight();
       initExperience();
-      if (!reduce) initCursor();
-      doc.addEventListener("mousemove", function (e) {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        requestFrame();
-      }, { passive: true });
     }
   }
 
