@@ -7,6 +7,8 @@ enabled, the contact form loads Google reCAPTCHA.
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
+The favicon uses the same colored flaps, with a static icon when motion is
+reduced or JavaScript is unavailable. Favicon animation support varies by browser.
 
 ## Structure
 
