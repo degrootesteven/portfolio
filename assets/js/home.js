@@ -324,7 +324,7 @@
     window.addEventListener("scroll", function () {
       var dy = window.scrollY - lastY;
       lastY = window.scrollY;
-      scrollVel = clamp(scrollVel + dy * 0.25, -60, 60);
+      scrollVel = clamp(scrollVel + dy * 0.08, -20, 20);
     }, { passive: true });
 
     marquee.addEventListener("mouseenter", function () { hovered = true; });
