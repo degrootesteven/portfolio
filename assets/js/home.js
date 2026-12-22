@@ -177,6 +177,90 @@
     if (!pending && onComplete) onComplete();
   }
 
+  function playVbPong(board, rows, onComplete) {
+    var normal = rows.map(function (cells) { return cells.map(function (c) { return c.cur; }); });
+    var label = board.getAttribute("aria-label");
+    var height = rows.length;
+    var left = 1, right = 1;
+    var leftScore = 0, rightScore = 0;
+    var x = (vbColumns - 1) / 2, y = (height - 1) / 2;
+    var dx = 0.7, dy = 0.35;
+    var finished = false;
+
+    function paint(c, ch, color) {
+      setVbFace(c.front, ch, color);
+      setVbFace(c.back, ch, color);
+      c.cur = ch;
+    }
+
+    function draw() {
+      rows.forEach(function (cells, row) {
+        cells.forEach(function (c, column) {
+          var color = null;
+          var ch = "\u00a0";
+          if (column === 0 && row >= Math.round(left) && row < Math.round(left) + 2) color = "#c9a15a";
+          else if (column === vbColumns - 1 && row >= Math.round(right) && row < Math.round(right) + 2) color = "#526e9e";
+          else if (column === Math.round(x) && row === Math.round(y)) color = "#f3f2ee";
+          if (row === 0 && (column === 9 || column === 12)) {
+            ch = String((column === 9 ? leftScore : rightScore) % 10);
+            color = null;
+          }
+          paint(c, ch, color);
+        });
+      });
+    }
+
+    function step() {
+      left += clamp(y - 0.5 - left, -0.12, 0.12);
+      right += clamp(y - 0.5 - right, -0.16, 0.16);
+      left = clamp(left, 0, height - 2);
+      right = clamp(right, 0, height - 2);
+      x += dx;
+      y += dy;
+      if (y < 0 || y > height - 1) {
+        dy = -dy;
+        y = clamp(y, 0, height - 1);
+      }
+      if ((dx < 0 && x <= 1) || (dx > 0 && x >= vbColumns - 2)) {
+        var paddle = Math.round(dx < 0 ? left : right);
+        var ballRow = Math.round(y);
+        if (ballRow >= paddle && ballRow < paddle + 2) {
+          x = dx < 0 ? 1 : vbColumns - 2;
+          dx = -dx;
+        } else {
+          if (dx < 0) rightScore++;
+          else leftScore++;
+          x = (vbColumns - 1) / 2;
+          y = (height - 1) / 2;
+          dx = -dx;
+        }
+      }
+      draw();
+    }
+
+    function finish(event) {
+      if (finished) return;
+      finished = true;
+      clearInterval(timer);
+      clearTimeout(end);
+      window.removeEventListener("pagehide", finish);
+      rows.forEach(function (cells, row) {
+        cells.forEach(function (c, column) { paint(c, normal[row][column]); });
+      });
+      board.classList.remove("is-pong");
+      board.setAttribute("aria-label", label);
+      if (event && event.persisted) window.addEventListener("pageshow", onComplete, { once: true });
+      else if (!event) onComplete();
+    }
+
+    board.classList.add("is-pong");
+    board.setAttribute("aria-label", "Pong easter egg: an automatic 15-second match.");
+    draw();
+    var timer = setInterval(step, 140);
+    var end = setTimeout(finish, 15000);
+    window.addEventListener("pagehide", finish);
+  }
+
   function initVestaboard() {
     var board = doc.querySelector(".vestaboard");
     if (!board) return;
@@ -201,6 +285,7 @@
     });
 
     if (reduce) return;
+    var pongVisit = Math.random() < 0.1;
 
     function startRotation() {
       if (titles.length < 2) return;
@@ -217,7 +302,10 @@
       var remaining = titleCells.length + 1;
       function rowComplete() {
         remaining--;
-        if (!remaining) startRotation();
+        if (!remaining) {
+          if (pongVisit) playVbPong(board, [nameCells].concat(titleCells), startRotation);
+          else startRotation();
+        }
       }
       flipVbRow(nameCells, nameText, true, rowComplete, 50);
       titleCells.forEach(function (cells, i) {

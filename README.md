@@ -11,6 +11,9 @@ are discouraged, but displayed images cannot be protected from copying.
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
+On one in ten homepage visits, the main board plays a 15-second automatic Pong
+match after its initial reveal, then restores the name and resumes title rotation.
+The easter egg is disabled for reduced motion and never affects the static header.
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.
 
@@ -97,6 +100,7 @@ After changing `contact/Code.gs`, update the Apps Script web app deployment as
 well as publishing the site files; pushing to GitHub does not update Apps Script.
 
 Run the handler's local tests with `node --test tests/contact.test.js`.
+Run the board's easter-egg tests with `node --test tests/vestaboard.test.js`.
 
 ## Local preview
 
