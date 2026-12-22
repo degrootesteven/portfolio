@@ -285,27 +285,39 @@
     });
 
     if (reduce) return;
-    var pongVisit = Math.random() < 0.1;
 
     function startRotation() {
       if (titles.length < 2) return;
       var idx = 0;
-      setInterval(function () {
+      var pending = 0;
+      var timer;
+
+      function resumeRotation() {
+        timer = setInterval(changeTitle, 7000);
+      }
+
+      function changeTitle() {
+        if (pending) return;
+        if (Math.random() < 0.1) {
+          clearInterval(timer);
+          playVbPong(board, [nameCells].concat(titleCells), resumeRotation);
+          return;
+        }
         idx = (idx + 1) % titles.length;
+        pending = titleCells.length;
         titleCells.forEach(function (cells, i) {
-          flipVbRow(cells, padCenter(titles[idx][i], vbColumns), false);
+          flipVbRow(cells, padCenter(titles[idx][i], vbColumns), false, function () { pending--; });
         });
-      }, 7000);
+      }
+
+      resumeRotation();
     }
 
     function revealBoard() {
       var remaining = titleCells.length + 1;
       function rowComplete() {
         remaining--;
-        if (!remaining) {
-          if (pongVisit) playVbPong(board, [nameCells].concat(titleCells), startRotation);
-          else startRotation();
-        }
+        if (!remaining) startRotation();
       }
       flipVbRow(nameCells, nameText, true, rowComplete, 50);
       titleCells.forEach(function (cells, i) {

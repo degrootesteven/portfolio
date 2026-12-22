@@ -123,36 +123,58 @@ function homepage({ chance = 0, reducedMotion = false } = {}) {
   function words() {
     return frame().map(row => row.map(([letter]) => letter).join("").replace(/\u00a0/g, " ").trim());
   }
-  return { board, label, advance, frame, words, events, timers, now: () => now, startedAt: () => startedAt };
+  return {
+    board, label, advance, frame, words, events, timers,
+    now: () => now, startedAt: () => startedAt,
+    setChance: value => { chance = value; }
+  };
 }
 
-test("a winning visit plays moving Pong for 15 seconds, restores the board, and resumes rotation", () => {
+test("a winning title-change roll plays moving Pong for 15 seconds and resumes rotation", () => {
   const app = homepage({ chance: 0.099999 });
+  app.advance(5000);
+  assert.equal(app.startedAt(), null);
+  assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
   app.advance(5000);
   assert.equal(app.board.classList.contains("is-pong"), true);
   assert.match(app.board.getAttribute("aria-label"), /Pong/);
+  const startedAt = app.startedAt();
   const initial = app.frame();
   assert.ok(initial.flat().some(([, color]) => color));
   app.advance(1000);
   assert.notDeepEqual(app.frame(), initial);
-  app.advance(app.startedAt() + 14999 - app.now());
+  app.advance(startedAt + 14999 - app.now());
+  assert.equal(app.startedAt(), startedAt);
   assert.equal(app.board.classList.contains("is-pong"), true);
   app.advance(1);
   assert.equal(app.board.classList.contains("is-pong"), false);
   assert.equal(app.board.getAttribute("aria-label"), app.label);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
   assert.ok(app.frame().flat().every(([, color]) => !color));
+  app.setChance(0.1);
   app.advance(11000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
 });
 
-test("the 10 percent boundary preserves normal title rotation without Pong", () => {
+test("each title change rolls again, preserves the current title, and can trigger another match", () => {
   const app = homepage({ chance: 0.1 });
   app.advance(5000);
   assert.equal(app.startedAt(), null);
   assert.equal(app.board.getAttribute("aria-label"), app.label);
-  app.advance(11000);
+  app.advance(8000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
+  app.setChance(0.099999);
+  app.advance(7000);
+  assert.equal(app.board.classList.contains("is-pong"), true);
+  app.advance(app.startedAt() + 15000 - app.now());
+  assert.equal(app.board.classList.contains("is-pong"), false);
+  assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
+  app.setChance(0.1);
+  app.advance(11000);
+  assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
+  app.setChance(0.099999);
+  app.advance(4000);
+  assert.equal(app.board.classList.contains("is-pong"), true);
 });
 
 test("reduced motion disables Pong and leaves the board static", () => {
@@ -166,7 +188,7 @@ test("reduced motion disables Pong and leaves the board static", () => {
 
 test("leaving during Pong clears its timers and restores the normal board", () => {
   const app = homepage();
-  app.advance(5000);
+  app.advance(10000);
   app.events.get("pagehide")({ persisted: false });
   assert.equal(app.board.classList.contains("is-pong"), false);
   assert.equal(app.timers.size, 0);
@@ -175,9 +197,10 @@ test("leaving during Pong clears its timers and restores the normal board", () =
 
 test("returning from the back-forward cache resumes normal title rotation", () => {
   const app = homepage();
-  app.advance(5000);
+  app.advance(10000);
   app.events.get("pagehide")({ persisted: true });
   assert.equal(app.timers.size, 0);
+  app.setChance(0.1);
   app.events.get("pageshow")({ persisted: true });
   app.advance(11000);
   assert.equal(app.board.classList.contains("is-pong"), false);

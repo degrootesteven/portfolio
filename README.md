@@ -11,8 +11,9 @@ are discouraged, but displayed images cannot be protected from copying.
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
-On one in ten homepage visits, the main board plays a 15-second automatic Pong
-match after its initial reveal, then restores the name and resumes title rotation.
+Before each title change, the main board has a one-in-ten chance of playing a
+15-second automatic Pong match. It restores the current name and title afterward,
+then resumes rotation and checks again before later title changes.
 The easter egg is disabled for reduced motion and never affects the static header.
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.
