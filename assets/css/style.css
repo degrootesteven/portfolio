@@ -125,7 +125,7 @@ a { color: inherit; }
 /* Hero */
 
 .hero {
-  padding: 96px 0 64px;
+  padding: 96px 24px 64px;
 }
 
 .hero-eyebrow {
@@ -139,10 +139,13 @@ a { color: inherit; }
 /* Vestaboard: animated split-flap name/title display */
 
 .vestaboard {
-  --vb-cell: clamp(16px, 3.3vw, 26px);
-  display: inline-block;
-  margin: 0 0 28px;
-  padding: calc(var(--vb-cell) * 0.4);
+  --vb-cell: calc((100cqw - 42px) / 22);
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 28px;
+  padding: clamp(6px, 1vw, 16px);
   background: #050506;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -150,25 +153,22 @@ a { color: inherit; }
 }
 
 .vb-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: 3px;
+  display: grid;
+  grid-template-columns: repeat(22, minmax(0, 1fr));
+  gap: 2px;
 }
 
 .vb-row + .vb-row {
-  margin-top: calc(var(--vb-cell) * 0.18);
+  margin-top: 6px;
 }
 
 .vb-cell {
   position: relative;
-  width: var(--vb-cell);
-  height: calc(var(--vb-cell) * 1.3);
-  margin: 0 1px;
+  width: 100%;
+  aspect-ratio: 1 / 1.3;
   border-radius: 2px;
   overflow: hidden;
   perspective: calc(var(--vb-cell) * 6);
-  flex: none;
 }
 
 .vb-cell::after {
@@ -186,7 +186,7 @@ a { color: inherit; }
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 0.46s cubic-bezier(0.45, 0, 0.2, 1);
+  transition: transform 0.18s cubic-bezier(0.45, 0, 0.2, 1);
 }
 
 .vb-inner.is-flip { transform: rotateX(-180deg); }
@@ -200,28 +200,37 @@ a { color: inherit; }
   backface-visibility: hidden;
   font-family: "Courier New", monospace;
   font-weight: 700;
-  font-size: calc(var(--vb-cell) * 0.58);
+  font-size: calc(var(--vb-cell) * 0.68);
   color: #f0ece0;
   background: linear-gradient(#1c1c20, #131316);
 }
 
 .vb-face-back { transform: rotateX(180deg); }
 
-.vb-cell[data-accent] .vb-face {
+.vb-face.is-accent {
   background: var(--accent);
   color: var(--bg);
 }
 
-@keyframes vbOpen {
-  from { transform: perspective(calc(var(--vb-cell) * 6)) rotateX(-90deg); }
+.vb-face.is-color {
+  background: var(--vb-color);
+  color: #fff;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .vestaboard.is-in .vb-cell {
-    animation: vbOpen 0.46s cubic-bezier(0.45, 0, 0.2, 1)
-      calc(var(--d, 0ms) + var(--i) * 28ms) backwards;
-  }
+.vb-heading-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
+
+.vb-heading .vestaboard { margin: 0; }
+.contact-cta .vb-heading.is-vb-heading { margin: 0 24px 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   .vb-inner { transition: none; }
@@ -232,7 +241,7 @@ a { color: inherit; }
   font-size: clamp(2.25rem, 6vw, 3.75rem);
   line-height: 1.1;
   margin: 0 0 20px;
-  max-width: 16ch;
+  max-width: 100%;
 }
 
 .hero p.lede {
@@ -760,6 +769,7 @@ body.is-leaving { opacity: 0; }
 
 .work-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
@@ -767,6 +777,7 @@ body.is-leaving { opacity: 0; }
 }
 
 .work-head .section-title { margin: 0; }
+.work-head .vb-heading.is-vb-heading { flex: 1 0 100%; }
 
 .view-toggle {
   display: inline-flex;

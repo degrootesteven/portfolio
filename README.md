@@ -3,6 +3,9 @@
 Static HTML/CSS/JS portfolio. No build step, no dependencies, no external
 fonts/CDNs — open `index.html` directly in a browser or serve the folder
 with any static file server.
+The homepage board reveals the name and title together from left to right, then
+rotates titles every seven seconds using independently timed colored flaps. Section
+headings animate once on entering view. Reduced motion keeps all boards still.
 
 ## Structure
 
@@ -20,7 +23,7 @@ work/
 assets/
   css/style.css      Single shared stylesheet
   js/main.js         Mobile nav toggle only
-  js/home.js         Homepage interactions, including the Vestaboard's opening flip
+  js/home.js         Homepage interactions, including the Vestaboard's five rotating titles
   images/
     logos/           Client logo thumbnails used on the home-page work grid
     about/           About-page photo

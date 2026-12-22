@@ -85,6 +85,9 @@
 
   /* ---------- Vestaboard: split-flap name/title display ---------- */
 
+  var vbColumns = 22;
+  var vbColors = ["#b94b4b", "#c9a15a", "#4c8067", "#526e9e", "#754d83", "#d8773b"];
+
   function padCenter(str, width) {
     str = str.toUpperCase();
     var extra = width - str.length;
@@ -98,18 +101,16 @@
     var cells = [];
     for (var i = 0; i < text.length; i++) {
       var ch = text[i] === " " ? " " : text[i];
-      var cell = doc.createElement("div");
+      var cell = doc.createElement("span");
       cell.className = "vb-cell";
-      cell.style.setProperty("--i", i);
-      if (ch === "&") cell.setAttribute("data-accent", "");
-      var inner = doc.createElement("div");
+      var inner = doc.createElement("span");
       inner.className = "vb-inner";
-      var front = doc.createElement("div");
+      var front = doc.createElement("span");
       front.className = "vb-face vb-face-front";
-      front.textContent = ch;
-      var back = doc.createElement("div");
+      setVbFace(front, ch);
+      var back = doc.createElement("span");
       back.className = "vb-face vb-face-back";
-      back.textContent = ch;
+      setVbFace(back, ch);
       inner.appendChild(front);
       inner.appendChild(back);
       cell.appendChild(inner);
@@ -119,58 +120,148 @@
     return cells;
   }
 
-  function flipVbRow(cells, text, stagger) {
-    for (var i = 0; i < cells.length; i++) {
-      (function (c, ch) {
-        if (ch === c.cur) return;
-        setTimeout(function () {
-          if (c.cell.hasAttribute("data-accent") !== (ch === "&")) {
-            c.cell.toggleAttribute("data-accent", ch === "&");
-          }
-          c.back.textContent = ch;
-          c.inner.classList.add("is-flip");
-          var done = false;
-          c.inner.addEventListener("transitionend", function handler(e) {
-            if (e.propertyName !== "transform" || done) return;
-            done = true;
-            c.inner.removeEventListener("transitionend", handler);
-            c.inner.style.transition = "none";
-            c.inner.classList.remove("is-flip");
-            c.front.textContent = ch;
-            c.cur = ch;
-            void c.inner.offsetHeight;
-            c.inner.style.transition = "";
-          });
-        }, (stagger || 30) * i);
-      })(cells[i], text[i] === " " ? " " : text[i]);
+  function setVbFace(face, ch, color) {
+    face.textContent = ch;
+    face.classList.toggle("is-accent", ch === "&" && !color);
+    face.classList.toggle("is-color", !!color);
+    if (color) face.style.setProperty("--vb-color", color);
+    else face.style.removeProperty("--vb-color");
+  }
+
+  function flipVbCell(c, target, remaining, previousColor, onComplete) {
+    var color = null;
+    if (remaining > 0) {
+      var previousIndex = vbColors.indexOf(previousColor);
+      var colorIndex = Math.floor(Math.random() * (vbColors.length - (previousIndex < 0 ? 0 : 1)));
+      if (previousIndex >= 0 && colorIndex >= previousIndex) colorIndex++;
+      color = vbColors[colorIndex];
     }
+    var ch = color ? " " : target;
+    setVbFace(c.back, ch, color);
+    var done = false;
+    var fallback = setTimeout(finish, 500);
+    c.inner.addEventListener("transitionend", finish);
+    c.inner.classList.add("is-flip");
+
+    function finish(e) {
+      if (done || (e && (e.target !== c.inner || e.propertyName !== "transform"))) return;
+      done = true;
+      clearTimeout(fallback);
+      c.inner.removeEventListener("transitionend", finish);
+      c.inner.style.transition = "none";
+      c.inner.classList.remove("is-flip");
+      setVbFace(c.front, ch, color);
+      void c.inner.offsetHeight;
+      c.inner.style.transition = "";
+      if (remaining > 0) flipVbCell(c, target, remaining - 1, color, onComplete);
+      else {
+        c.cur = target;
+        if (onComplete) onComplete();
+      }
+    }
+  }
+
+  function flipVbRow(cells, text, force, onComplete, stagger) {
+    var pending = 0;
+    cells.forEach(function (c, i) {
+      var ch = text[i] === " " ? " " : text[i];
+      if (!force && ch === c.cur) return;
+      pending++;
+      setTimeout(function () {
+        flipVbCell(c, ch, 1 + Math.floor(Math.random() * 5), null, function () {
+          pending--;
+          if (!pending && onComplete) onComplete();
+        });
+      }, stagger ? i * stagger + Math.random() * Math.min(stagger, 100) : Math.random() * 350);
+    });
+    if (!pending && onComplete) onComplete();
   }
 
   function initVestaboard() {
     var board = doc.querySelector(".vestaboard");
     if (!board) return;
     var nameRow = board.querySelector(".vb-row-name");
-    var titleRow = board.querySelector(".vb-row-title");
-    if (!nameRow || !titleRow) return;
+    var titleRows = all(".vb-row-title", board);
+    if (!nameRow || !titleRows.length) return;
 
     var name = (nameRow.getAttribute("data-text") || "").toUpperCase();
     var titles;
-    try { titles = JSON.parse(titleRow.getAttribute("data-rotate")); }
-    catch (e) { titles = [titleRow.getAttribute("data-text") || ""]; }
+    try { titles = JSON.parse(board.getAttribute("data-rotate")); }
+    catch (e) {
+      console.error("Could not read Vestaboard titles", e);
+      return;
+    }
     if (!titles || !titles.length) return;
 
-    var width = titles.reduce(function (m, t) { return Math.max(m, t.length); }, 0);
+    var nameText = padCenter(name, vbColumns);
+    var blank = " ".repeat(vbColumns);
+    var nameCells = buildVbRow(nameRow, reduce ? nameText : blank);
+    var titleCells = titleRows.map(function (row, i) {
+      return buildVbRow(row, reduce ? padCenter(titles[0][i], vbColumns) : blank);
+    });
 
-    buildVbRow(nameRow, name);
-    var titleCells = buildVbRow(titleRow, padCenter(titles[0], width));
+    if (reduce) return;
 
-    if (reduce || titles.length < 2) return;
+    function startRotation() {
+      if (titles.length < 2) return;
+      var idx = 0;
+      setInterval(function () {
+        idx = (idx + 1) % titles.length;
+        titleCells.forEach(function (cells, i) {
+          flipVbRow(cells, padCenter(titles[idx][i], vbColumns), false);
+        });
+      }, 7000);
+    }
 
-    var idx = 0;
-    setInterval(function () {
-      idx = (idx + 1) % titles.length;
-      flipVbRow(titleCells, padCenter(titles[idx], width), 28);
-    }, 3800);
+    function revealBoard() {
+      var remaining = titleCells.length + 1;
+      function rowComplete() {
+        remaining--;
+        if (!remaining) startRotation();
+      }
+      flipVbRow(nameCells, nameText, true, rowComplete, 50);
+      titleCells.forEach(function (cells, i) {
+        flipVbRow(cells, padCenter(titles[0][i], vbColumns), true, rowComplete, 50);
+      });
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      observer.unobserve(board);
+      setTimeout(revealBoard, 700);
+    }, { threshold: 0.15 });
+    observer.observe(board);
+  }
+
+  function initVbHeadings() {
+    var observer = reduce ? null : new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var heading = entry.target;
+        flipVbRow(heading._vbCells, heading._vbText, true);
+        observer.unobserve(heading);
+      });
+    }, { threshold: 0.2 });
+
+    all(".vb-heading").forEach(function (heading) {
+      var text = heading.textContent.trim();
+      var label = doc.createElement("span");
+      label.className = "vb-heading-label";
+      label.textContent = text;
+      var board = doc.createElement("span");
+      board.className = "vestaboard";
+      board.setAttribute("aria-hidden", "true");
+      var row = doc.createElement("span");
+      row.className = "vb-row";
+      board.appendChild(row);
+      heading.textContent = "";
+      heading.appendChild(label);
+      heading.appendChild(board);
+      heading.classList.add("is-vb-heading");
+      heading._vbText = padCenter(text, vbColumns);
+      heading._vbCells = buildVbRow(row, heading._vbText);
+      if (observer) observer.observe(heading);
+    });
   }
 
   /* ---------- Scroll progress bar + auto-hiding header ---------- */
@@ -585,6 +676,7 @@
 
   function boot() {
     initVestaboard();
+    initVbHeadings();
     initWork(); // builds the list rows, so it must run before initReveals() observes them
     initReveals();
     initScroll();
