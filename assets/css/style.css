@@ -29,6 +29,11 @@ body {
 
 a { color: inherit; }
 
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
 .container {
   max-width: var(--maxw);
   margin: 0 auto;

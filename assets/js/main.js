@@ -72,6 +72,12 @@ document.addEventListener("DOMContentLoaded", function () {
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.querySelector(".nav");
   if (!toggle || !nav) return;
+  ["contextmenu", "dragstart"].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (event.target.tagName === "IMG") event.preventDefault();
+    });
+  });
+
 
   toggle.addEventListener("click", function () {
     var isOpen = nav.classList.toggle("open");
