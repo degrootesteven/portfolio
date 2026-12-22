@@ -4,6 +4,10 @@ Static HTML/CSS/JS portfolio. No build step or dependencies — open `index.html
 directly in a browser or serve the folder with any static file server. When
 enabled, the contact form loads Google reCAPTCHA.
 
+Case-study galleries advance automatically and pause on interaction. Visitors can
+use Play to start them when reduced motion is enabled. Image right-click and drag
+are discouraged, but displayed images cannot be protected from copying.
+
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
@@ -25,7 +29,7 @@ work/
   ddjc.html          Dirty Dog Jazz Cafe
 assets/
   css/style.css      Single shared stylesheet
-  js/main.js         Mobile nav toggle only
+  js/main.js         Favicon, mobile navigation, and case-study carousels
   js/home.js         Homepage interactions, including the Vestaboard's five rotating titles
   images/
     logos/           Client logo thumbnails used on the home-page work grid

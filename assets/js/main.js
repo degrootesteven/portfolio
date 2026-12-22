@@ -1,4 +1,4 @@
-// Mobile nav toggle. No framework needed for a site this size.
+// Shared navigation and case-study galleries.
 document.addEventListener("DOMContentLoaded", function () {
   var icon = document.querySelector('link[rel="icon"]');
   if (icon) {
@@ -71,16 +71,145 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.querySelector(".nav");
-  if (!toggle || !nav) return;
+  if (toggle && nav) {
+    toggle.addEventListener("click", function () {
+      var isOpen = nav.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+  }
+
   ["contextmenu", "dragstart"].forEach(function (type) {
     document.addEventListener(type, function (event) {
       if (event.target.tagName === "IMG") event.preventDefault();
     });
   });
 
+  document.querySelectorAll(".gallery-grid").forEach(function (gallery) {
+    var images = Array.prototype.slice.call(gallery.querySelectorAll("img"));
+    if (images.length < 2) return;
 
-  toggle.addEventListener("click", function () {
-    var isOpen = nav.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    var carousel = document.createElement("section");
+    carousel.className = "gallery-carousel";
+    carousel.setAttribute("aria-label", "Project image gallery");
+    carousel.setAttribute("aria-roledescription", "carousel");
+
+    var controls = document.createElement("div");
+    controls.className = "gallery-controls";
+
+    var playback = document.createElement("button");
+    playback.type = "button";
+
+    var previous = document.createElement("button");
+    previous.type = "button";
+    previous.textContent = "Previous";
+    previous.setAttribute("aria-label", "Previous image");
+
+    var status = document.createElement("span");
+    status.className = "gallery-status";
+    status.setAttribute("aria-live", "polite");
+    status.setAttribute("aria-atomic", "true");
+
+    var next = document.createElement("button");
+    next.type = "button";
+    next.textContent = "Next";
+    next.setAttribute("aria-label", "Next image");
+
+    controls.appendChild(playback);
+    controls.appendChild(previous);
+    controls.appendChild(status);
+    controls.appendChild(next);
+
+    var lightbox = document.createElement("dialog");
+    lightbox.className = "gallery-lightbox";
+    lightbox.setAttribute("aria-label", "Enlarged project image");
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "gallery-lightbox-close";
+    close.textContent = "Close";
+    var enlarged = document.createElement("img");
+    lightbox.appendChild(close);
+    lightbox.appendChild(enlarged);
+
+    gallery.parentNode.insertBefore(carousel, gallery);
+    carousel.appendChild(gallery);
+    carousel.appendChild(controls);
+    carousel.appendChild(lightbox);
+    gallery.classList.add("is-carousel");
+
+    var current = 0;
+    var playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var timer = null;
+    var slides = images.map(function (image) {
+      var slide = document.createElement("button");
+      slide.type = "button";
+      slide.className = "gallery-slide";
+      slide.setAttribute("aria-label", "Enlarge image: " + image.alt);
+      gallery.replaceChild(slide, image);
+      slide.appendChild(image);
+      slide.addEventListener("click", function () {
+        stopTimer();
+        enlarged.src = image.currentSrc || image.src;
+        enlarged.alt = image.alt;
+        lightbox.showModal();
+      });
+      return slide;
+    });
+
+    function stopTimer() {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    }
+
+    function updatePlayback() {
+      stopTimer();
+      playback.textContent = playing ? "Pause" : "Play";
+      playback.setAttribute("aria-label", playing ? "Pause slideshow" : "Play slideshow");
+      status.setAttribute("aria-live", playing ? "off" : "polite");
+      if (playing && !document.hidden && !lightbox.open) {
+        timer = setTimeout(function () {
+          showImage(current + 1);
+          updatePlayback();
+        }, 5000);
+      }
+    }
+
+    function pause() {
+      if (!playing) return;
+      playing = false;
+      updatePlayback();
+    }
+
+    function showImage(index) {
+      current = (index + images.length) % images.length;
+      slides.forEach(function (slide, i) { slide.hidden = i !== current; });
+      status.textContent = "Image " + (current + 1) + " of " + images.length;
+    }
+
+    playback.addEventListener("click", function () {
+      playing = !playing;
+      updatePlayback();
+    });
+    previous.addEventListener("click", function () { showImage(current - 1); });
+    next.addEventListener("click", function () { showImage(current + 1); });
+    carousel.addEventListener("mouseenter", pause);
+    carousel.addEventListener("focusin", pause);
+    carousel.addEventListener("keydown", function (event) {
+      if (lightbox.open) return;
+      if (event.key === "ArrowLeft") showImage(current - 1);
+      else if (event.key === "ArrowRight") showImage(current + 1);
+      else return;
+      event.preventDefault();
+    });
+    close.addEventListener("click", function () { lightbox.close(); });
+    lightbox.addEventListener("click", function (event) {
+      if (event.target === lightbox) lightbox.close();
+    });
+    lightbox.addEventListener("close", function () {
+      slides[current].focus();
+      updatePlayback();
+    });
+    document.addEventListener("visibilitychange", updatePlayback);
+    showImage(0);
+    updatePlayback();
   });
 });
