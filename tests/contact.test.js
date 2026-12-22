@@ -95,8 +95,9 @@ test("shared rate limit prevents additional verification and email", () => {
 function client(endpoint) {
   const fields = { disabled: true };
   const status = { textContent: "The contact form is being set up." };
-  const widget = { setAttribute(key, value) { this[key] = value; } };
+  const widget = { dataset: { theme: "dark" } };
   let listener;
+  let renderOptions;
   const form = {
     dataset: { endpoint, siteKey: "site-key" },
     querySelector(selector) {
@@ -111,9 +112,13 @@ function client(endpoint) {
     createElement: () => ({}),
     head: { appendChild(element) { script = element; } }
   };
-  const window = { grecaptcha: { render: () => 0, getResponse: () => token } };
+  const window = { grecaptcha: {
+    render: (element, options) => { renderOptions = options; return 0; },
+    getResponse: () => token
+  } };
   vm.runInNewContext(clientSource, { document, window, console });
   return { form, fields, status, getScript: () => script, setToken: value => { token = value; },
+    getRenderOptions: () => renderOptions,
     submit() { let prevented = false; listener({ preventDefault() { prevented = true; } }); return prevented; } };
 }
 
@@ -132,6 +137,8 @@ test("form stays disabled until a valid endpoint and reCAPTCHA are ready", () =>
     assert.equal(app.fields.disabled, true);
     app.getScript().onload();
     assert.equal(app.fields.disabled, false);
+    assert.equal(app.getRenderOptions().sitekey, "site-key");
+    assert.equal(app.getRenderOptions().theme, "dark");
     assert.equal(app.submit(), true);
     app.setToken("verified");
     assert.equal(app.submit(), false);

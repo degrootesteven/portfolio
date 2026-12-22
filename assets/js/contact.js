@@ -11,13 +11,15 @@
   if (!/^https:\/\/script\.google\.com\/(?:macros\/s|a\/macros\/stevendegroote\.com\/s)\/[a-zA-Z0-9_-]+\/exec$/.test(endpoint) || !siteKey) return;
 
   form.action = endpoint;
-  widget.setAttribute("data-sitekey", siteKey);
   var script = document.createElement("script");
   script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
   script.async = true;
   script.onload = function () {
     try {
-      var widgetId = window.grecaptcha.render(widget);
+      var widgetId = window.grecaptcha.render(widget, {
+        sitekey: siteKey,
+        theme: widget.dataset.theme || "light"
+      });
       fields.disabled = false;
       status.textContent = "Complete the verification before sending your message.";
       form.addEventListener("submit", function (event) {
