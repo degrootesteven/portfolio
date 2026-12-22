@@ -52,7 +52,7 @@
   function initReveals() {
     var hero = doc.querySelector(".hero");
     if (hero) {
-      all(".hero-eyebrow, .lede, .cta-row", hero).forEach(function (el, i) {
+      all(".hero-eyebrow, .vestaboard, .lede, .cta-row", hero).forEach(function (el, i) {
         el.setAttribute("data-reveal", "");
         el.style.setProperty("--d", 300 + i * 120 + "ms");
       });
@@ -81,6 +81,96 @@
     }, { threshold: 0.15 });
 
     all("[data-reveal], [data-split], .stat").forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---------- Vestaboard: split-flap name/title display ---------- */
+
+  function padCenter(str, width) {
+    str = str.toUpperCase();
+    var extra = width - str.length;
+    if (extra <= 0) return str.slice(0, width);
+    var left = Math.floor(extra / 2);
+    return " ".repeat(left) + str + " ".repeat(extra - left);
+  }
+
+  function buildVbRow(container, text) {
+    container.textContent = "";
+    var cells = [];
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i] === " " ? " " : text[i];
+      var cell = doc.createElement("div");
+      cell.className = "vb-cell";
+      cell.style.setProperty("--i", i);
+      if (ch === "&") cell.setAttribute("data-accent", "");
+      var inner = doc.createElement("div");
+      inner.className = "vb-inner";
+      var front = doc.createElement("div");
+      front.className = "vb-face vb-face-front";
+      front.textContent = ch;
+      var back = doc.createElement("div");
+      back.className = "vb-face vb-face-back";
+      back.textContent = ch;
+      inner.appendChild(front);
+      inner.appendChild(back);
+      cell.appendChild(inner);
+      container.appendChild(cell);
+      cells.push({ cell: cell, inner: inner, front: front, back: back, cur: ch });
+    }
+    return cells;
+  }
+
+  function flipVbRow(cells, text, stagger) {
+    for (var i = 0; i < cells.length; i++) {
+      (function (c, ch) {
+        if (ch === c.cur) return;
+        setTimeout(function () {
+          if (c.cell.hasAttribute("data-accent") !== (ch === "&")) {
+            c.cell.toggleAttribute("data-accent", ch === "&");
+          }
+          c.back.textContent = ch;
+          c.inner.classList.add("is-flip");
+          var done = false;
+          c.inner.addEventListener("transitionend", function handler(e) {
+            if (e.propertyName !== "transform" || done) return;
+            done = true;
+            c.inner.removeEventListener("transitionend", handler);
+            c.inner.style.transition = "none";
+            c.inner.classList.remove("is-flip");
+            c.front.textContent = ch;
+            c.cur = ch;
+            void c.inner.offsetHeight;
+            c.inner.style.transition = "";
+          });
+        }, (stagger || 30) * i);
+      })(cells[i], text[i] === " " ? " " : text[i]);
+    }
+  }
+
+  function initVestaboard() {
+    var board = doc.querySelector(".vestaboard");
+    if (!board) return;
+    var nameRow = board.querySelector(".vb-row-name");
+    var titleRow = board.querySelector(".vb-row-title");
+    if (!nameRow || !titleRow) return;
+
+    var name = (nameRow.getAttribute("data-text") || "").toUpperCase();
+    var titles;
+    try { titles = JSON.parse(titleRow.getAttribute("data-rotate")); }
+    catch (e) { titles = [titleRow.getAttribute("data-text") || ""]; }
+    if (!titles || !titles.length) return;
+
+    var width = titles.reduce(function (m, t) { return Math.max(m, t.length); }, 0);
+
+    buildVbRow(nameRow, name);
+    var titleCells = buildVbRow(titleRow, padCenter(titles[0], width));
+
+    if (reduce || titles.length < 2) return;
+
+    var idx = 0;
+    setInterval(function () {
+      idx = (idx + 1) % titles.length;
+      flipVbRow(titleCells, padCenter(titles[idx], width), 28);
+    }, 3800);
   }
 
   /* ---------- Scroll progress bar + auto-hiding header ---------- */
@@ -494,6 +584,7 @@
   /* ---------- Boot ---------- */
 
   function boot() {
+    initVestaboard();
     initWork(); // builds the list rows, so it must run before initReveals() observes them
     initReveals();
     initScroll();

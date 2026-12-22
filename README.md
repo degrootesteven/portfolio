@@ -20,6 +20,7 @@ work/
 assets/
   css/style.css      Single shared stylesheet
   js/main.js         Mobile nav toggle only
+  js/home.js         Homepage interactions, including the Vestaboard's opening flip
   images/
     logos/           Client logo thumbnails used on the home-page work grid
     about/           About-page photo
