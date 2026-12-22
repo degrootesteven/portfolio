@@ -33,7 +33,12 @@ function server(options = {}) {
       if (options.mailError) throw new Error("mail error");
       sent.push(email);
     } },
-    HtmlService: { createHtmlOutput: html => html }
+    HtmlService: {
+      XFrameOptionsMode: { ALLOWALL: "ALLOWALL" },
+      createHtmlOutput: html => ({
+        setXFrameOptionsMode: () => html
+      })
+    }
   };
   vm.createContext(context);
   vm.runInContext(serverSource, context);
@@ -98,26 +103,46 @@ function client(endpoint) {
   const widget = { dataset: { theme: "dark" } };
   let listener;
   let renderOptions;
+  const button = { disabled: false };
+  const children = [];
   const form = {
     dataset: { endpoint, siteKey: "site-key" },
     querySelector(selector) {
-      return { fieldset: fields, ".contact-status": status, ".g-recaptcha": widget }[selector];
+      return { fieldset: fields, ".contact-status": status, ".g-recaptcha": widget,
+        'button[type="submit"]': button }[selector];
     },
+    appendChild(element) { children.push(element); },
     addEventListener(event, callback) { if (event === "submit") listener = callback; }
   };
   let script;
   let token = "";
+  let receive;
+  let timeout;
+  let destination;
+  let resetCount = 0;
+  const id = "12345678-1234-1234-1234-123456789abc";
   const document = {
     getElementById: () => form,
     createElement: () => ({}),
     head: { appendChild(element) { script = element; } }
   };
-  const window = { grecaptcha: {} };
+  const window = {
+    grecaptcha: {},
+    crypto: { randomUUID: () => id },
+    addEventListener(event, callback) { if (event === "message") receive = callback; },
+    location: { assign: value => { destination = value; } },
+    setTimeout(callback, delay) { assert.equal(delay, 60000); timeout = callback; return 1; },
+    clearTimeout() { timeout = undefined; }
+  };
   vm.runInNewContext(clientSource, { document, window, console });
-  return { form, fields, status, getScript: () => script, setToken: value => { token = value; },
+  return { form, fields, status, button, children, id,
+    receive: event => receive(event), destination: () => destination,
+    resetCount: () => resetCount,
+    expire: () => timeout(), getScript: () => script, setToken: value => { token = value; },
     ready() {
       window.grecaptcha = {
         render: (element, options) => { renderOptions = options; return 0; },
+        reset: () => { resetCount++; token = ""; },
         getResponse: () => token
       };
       const callback = new URL(script.src).searchParams.get("onload");
@@ -151,6 +176,69 @@ test("form stays disabled until a valid endpoint and reCAPTCHA are ready", () =>
     assert.equal(app.submit(), true);
     app.setToken("verified");
     assert.equal(app.submit(), false);
+  }
+});
+
+test("only a matching Google success response opens the thank-you page", () => {
+  const app = client("https://script.google.com/macros/s/abc_123/exec");
+  app.ready();
+  app.setToken("verified");
+  assert.equal(app.submit(), false);
+  assert.equal(app.button.disabled, true);
+  assert.equal(app.submit(), true);
+  assert.equal(app.form.target, "contact-response");
+  assert.equal(app.children.find(element => element.name === "submission-id").value, app.id);
+  const data = { type: "portfolio-contact-result", submissionId: app.id,
+    success: true, message: "Sent" };
+  for (const event of [
+    { origin: "https://other.example", data },
+    { origin: "https://script.googleusercontent.com.evil.example", data },
+    { origin: "https://script.googleusercontent.com", data: { ...data, submissionId: "wrong" } }
+  ]) {
+    app.receive(event);
+    assert.equal(app.destination(), undefined);
+  }
+  app.receive({ origin: "https://n-example-script.googleusercontent.com", data });
+  assert.equal(app.destination(), "thank-you.html");
+});
+
+test("server failure and missing responses stay on the form without claiming delivery", () => {
+  for (const failure of ["server", "timeout"]) {
+    const app = client("https://script.google.com/macros/s/abc_123/exec");
+    app.ready();
+    app.setToken("verified");
+    app.submit();
+    if (failure === "server") {
+      app.receive({ origin: "https://script.googleusercontent.com", data: {
+        type: "portfolio-contact-result", submissionId: app.id,
+        success: false, message: "Verification failed."
+      } });
+      assert.equal(app.status.textContent, "Verification failed.");
+    } else {
+      app.expire();
+      assert.match(app.status.textContent, /Could not confirm delivery/);
+    }
+    assert.equal(app.destination(), undefined);
+    assert.equal(app.button.disabled, false);
+    assert.equal(app.resetCount(), 1);
+  }
+});
+
+test("handler reports confirmed success or failure with the submission ID", () => {
+  const id = "12345678-1234-1234-1234-123456789abc";
+  for (const options of [{}, { mailError: true }]) {
+    const app = server(options);
+    const html = app.context.doPost(app.request({ "submission-id": [id] }));
+    const notifications = [];
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+    vm.runInNewContext(script, { window: { top: { postMessage: (data, origin) => {
+      notifications.push({ data, origin });
+    } } } });
+    assert.equal(notifications.length, 3);
+    assert.equal(notifications[0].origin, "https://degrootesteven.github.io");
+    assert.equal(notifications[0].data.submissionId, id);
+    assert.equal(notifications[0].data.success, !options.mailError);
+    assert.equal(app.sent.length, options.mailError ? 0 : 1);
   }
 });
 

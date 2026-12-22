@@ -84,6 +84,13 @@ domain-restricted reCAPTCHA.
 The client renders the widget from Google's `onload` readiness callback, not the
 script element's load event, because the latter can fire before the API is ready.
 
+Verified submissions post to a hidden response frame. The handler reports success
+or failure to the site using an origin-checked message and a per-submission ID.
+Only confirmed delivery opens `thank-you.html`, which returns to `index.html`
+after 10 seconds and also provides a manual link. Errors stay on the form.
+After changing `contact/Code.gs`, update the Apps Script web app deployment as
+well as publishing the site files; pushing to GitHub does not update Apps Script.
+
 Run the handler's local tests with `node --test tests/contact.test.js`.
 
 ## Local preview
