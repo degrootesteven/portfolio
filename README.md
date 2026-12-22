@@ -38,7 +38,7 @@ work/
 assets/
   css/style.css      Single shared stylesheet
   js/main.js         Favicon, mobile navigation, and case-study carousels
-  js/home.js         Homepage interactions, including the Vestaboard's five rotating titles
+  js/home.js         Homepage interactions, including the Vestaboard's six rotating titles
   images/
     logos/           Client logo thumbnails used on the home-page work grid
     about/           About-page photo
