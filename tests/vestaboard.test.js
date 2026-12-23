@@ -437,13 +437,44 @@ test("five header taps reveal a temporary message and restore the current title"
   app.advance(13000);
   const normal = app.words();
   for (let tap = 0; tap < 5; tap++) assert.equal(app.wordmark.click().defaultPrevented, true);
+  app.advance(26);
+  assert.ok(app.created.some(node => node.classList.contains("is-flip")));
+  app.advance(3474);
   assert.deepEqual(app.words(), ["YOU FOUND", "THE CREATIVE", "DEPARTMENT", "WELCOME INSIDE"]);
-  app.advance(6999);
+  app.advance(3499);
   assert.equal(app.board.classList.contains("is-secret"), true);
   app.advance(1);
   assert.deepEqual(app.words(), normal);
   assert.equal(app.board.getAttribute("aria-label"), app.label);
   app.advance(11000);
+  assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
+});
+
+test("interrupting the secret reveal cancels flips before restoring or replacing the board", () => {
+  for (const delay of [0, 100, 800]) {
+    const app = homepage({ chance: 0.1 });
+    app.advance(5000);
+    const normal = app.words();
+    for (let tap = 0; tap < 5; tap++) app.wordmark.click();
+    app.advance(delay);
+    app.key("Escape");
+    app.advance(4000);
+    assert.deepEqual(app.words(), normal);
+    assert.equal(app.created.some(node => node.classList.contains("is-flip")), false);
+    for (let tap = 0; tap < 5; tap++) app.wordmark.click();
+    app.advance(100);
+    app.type("TICKET");
+    app.advance(3500);
+    assert.deepEqual(app.words(), ["WONKA'S", "GOLDEN TICKET", "YOU FOUND IT!", ""]);
+  }
+});
+
+test("reduced motion shows the creative-department message directly on the tiles", () => {
+  const app = homepage({ chance: 0.1, reducedMotion: true });
+  for (let tap = 0; tap < 5; tap++) app.wordmark.click();
+  assert.deepEqual(app.words(), ["YOU FOUND", "THE CREATIVE", "DEPARTMENT", "WELCOME INSIDE"]);
+  assert.equal(app.created.some(node => node.classList.contains("is-flip")), false);
+  app.advance(7000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
 });
 

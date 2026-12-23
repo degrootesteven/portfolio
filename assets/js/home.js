@@ -145,6 +145,7 @@
     var ch = color ? " " : target;
     setVbFace(c.back, ch, color);
     var done = false;
+    var nextFlip = null;
     var fallback = setTimeout(finish, 500);
     c.inner.addEventListener("transitionend", finish);
     c.inner.classList.add("is-flip");
@@ -159,28 +160,44 @@
       setVbFace(c.front, ch, color);
       void c.inner.offsetHeight;
       c.inner.style.transition = "";
-      if (remaining > 0) flipVbCell(c, target, remaining - 1, color, onComplete);
+      if (remaining > 0) nextFlip = flipVbCell(c, target, remaining - 1, color, onComplete);
       else {
         c.cur = target;
         if (onComplete) onComplete();
       }
     }
+
+    return function () {
+      done = true;
+      clearTimeout(fallback);
+      c.inner.removeEventListener("transitionend", finish);
+      if (nextFlip) nextFlip();
+      c.inner.style.transition = "none";
+      c.inner.classList.remove("is-flip");
+      void c.inner.offsetHeight;
+      c.inner.style.transition = "";
+    };
   }
 
   function flipVbRow(cells, text, force, onComplete, stagger) {
     var pending = 0;
+    var scheduled = [], flips = [];
     cells.forEach(function (c, i) {
       var ch = text[i] === " " ? " " : text[i];
       if (!force && ch === c.cur) return;
       pending++;
-      setTimeout(function () {
-        flipVbCell(c, ch, 1 + Math.floor(Math.random() * 5), null, function () {
+      scheduled.push(setTimeout(function () {
+        flips.push(flipVbCell(c, ch, 1 + Math.floor(Math.random() * 5), null, function () {
           pending--;
           if (!pending && onComplete) onComplete();
-        });
-      }, stagger ? i * stagger + Math.random() * Math.min(stagger, 100) : Math.random() * 350);
+        }));
+      }, stagger ? i * stagger + Math.random() * Math.min(stagger, 100) : Math.random() * 350));
     });
     if (!pending && onComplete) onComplete();
+    return function () {
+      scheduled.forEach(clearTimeout);
+      flips.forEach(function (cancel) { cancel(); });
+    };
   }
 
   function playVbPong(board, rows, onComplete, onScore) {
@@ -499,6 +516,7 @@
       var normal = rows.map(function (cells) { return cells.map(function (c) { return c.cur; }); });
       var label = board.getAttribute("aria-label");
       var tick = null, end = null, finished = false;
+      var messageFlips = [];
       var score = 0;
       var current = { finish: finish };
       effect = current;
@@ -509,6 +527,7 @@
         finished = true;
         clearInterval(tick);
         clearTimeout(end);
+        messageFlips.forEach(function (cancel) { cancel(); });
         rows.forEach(function (cells, row) {
           cells.forEach(function (c, column) { paintVbCell(c, normal[row][column]); });
         });
@@ -596,6 +615,10 @@
         board.setAttribute("aria-label", message.join(" ").trim());
         rows.forEach(function (cells, row) {
           var text = padCenter(message[row], vbColumns);
+          if (mode === "secret" && !motion.matches) {
+            messageFlips.push(flipVbRow(cells, text, true, null, 25));
+            return;
+          }
           cells.forEach(function (c, i) {
             paintVbCell(c, text[i] === " " ? "\u00a0" : text[i],
               mode === "ticket" && i >= 2 && i < vbColumns - 2 ? "#c9a15a" : null);

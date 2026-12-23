@@ -267,7 +267,8 @@ img {
   color: #fff;
 }
 
-.vb-heading-label {
+.vb-heading-label,
+.vestaboard.is-secret + .board-easter-eggs .board-game-status {
   position: absolute;
   width: 1px;
   height: 1px;

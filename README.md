@@ -29,6 +29,8 @@ Other homepage Easter eggs:
   taps, to trigger a random surprise directly on the board, not a choice menu.
   The golden ticket has a five-percent chance per discovery; otherwise the
   surprise is a message, Snake, a gold wave, or player-versus-computer Pong.
+  The creative-department message flips into the main board's tiles, without a
+  duplicate plain-text caption. Reduced motion shows the message without flipping.
   A normal unmodified homepage-name click scrolls to the top; modified links
   retain normal browser behavior. Other pages keep their usual homepage links.
 - Type `SNAKE` outside form fields to start a game. Arrow keys and touch direction
