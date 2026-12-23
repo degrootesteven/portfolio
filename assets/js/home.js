@@ -381,7 +381,6 @@
     });
 
     function openTicket() {
-      restoreBoard(false);
       clearRotation();
       dialog.showModal();
       close.focus();
@@ -399,7 +398,8 @@
     });
     dialog.addEventListener("close", function () {
       stopMovie();
-      if (!suspended) ticket.focus({ preventScroll: true });
+      restoreBoard(false);
+      if (!suspended && wordmark) wordmark.focus({ preventScroll: true });
       resumeRotation();
     });
 
@@ -546,16 +546,21 @@
         if (!motion.matches) tick = setInterval(wave, 90);
         end = setTimeout(finish, 3000);
       } else {
-        var message = mode === "night" ?
+        var message = mode === "ticket" ? ["WONKA'S", "GOLDEN TICKET", "YOU FOUND IT!", ""] : mode === "night" ?
           ["STILL MAKING THINGS", "AFTER HOURS", "IDEAS NEVER CLOCK OUT", ""] :
           ["YOU FOUND", "THE CREATIVE", "DEPARTMENT", "WELCOME INSIDE"];
         board.setAttribute("aria-label", message.join(" ").trim());
         rows.forEach(function (cells, row) {
           var text = padCenter(message[row], vbColumns);
-          cells.forEach(function (c, i) { paintVbCell(c, text[i] === " " ? "\u00a0" : text[i]); });
+          cells.forEach(function (c, i) {
+            paintVbCell(c, text[i] === " " ? "\u00a0" : text[i],
+              mode === "ticket" && i >= 2 && i < vbColumns - 2 ? "#c9a15a" : null);
+          });
         });
-        status.textContent = mode === "night" ? "Still making things. An after-hours surprise." : "You found the creative department!";
-        end = setTimeout(finish, 7000);
+        status.textContent = mode === "ticket" ? "You found the golden ticket!" :
+          mode === "night" ? "Still making things. An after-hours surprise." : "You found the creative department!";
+        if (mode === "ticket") end = setTimeout(openTicket, 2000);
+        else end = setTimeout(finish, 7000);
       }
     }
 
@@ -602,7 +607,7 @@
       keys = (keys + event.key.toUpperCase()).slice(-6);
       if (keys.endsWith("SNAKE")) { keys = ""; requestEffect("snake"); }
       else if (keys.endsWith("GOLD")) { keys = ""; requestEffect("celebration"); }
-      else if (keys.endsWith("TICKET")) { keys = ""; unlock(); openTicket(); }
+      else if (keys.endsWith("TICKET")) { keys = ""; requestEffect("ticket"); }
     });
 
     function suspend(event) {

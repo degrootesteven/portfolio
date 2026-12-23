@@ -28,8 +28,9 @@ Other homepage Easter eggs:
 - Type `GOLD` or select Gold wave for a three-second celebration.
 - Between 10pm and 5am in the visitor's local time, a quarter of visits reveal a
   seven-second after-hours message instead of immediately starting rotation.
-- A gold ticket tile appears on one in twenty visits. It also appears when
-  controls are unlocked; `TICKET` opens it directly. The dialog shows an original
+- The golden-ticket surprise, also triggered with `TICKET`, first paints a gold
+  ticket on the main board for two seconds, then automatically opens the GIF
+  popup. The dialog shows an original
   gold ticket design and a remotely hosted Tenor GIF of Charlie finding his
   ticket in the 1971 film without a visible attribution footer. No movie file is stored
   in the repository. Close, Escape, or the backdrop dismisses it; Play/Pause

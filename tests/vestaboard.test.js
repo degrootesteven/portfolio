@@ -409,7 +409,13 @@ test("the ticket loads movie media only on discovery and stops it when dismissed
   const movie = app.created.find(node => node.className === "golden-gif");
   assert.equal(movie.src, undefined);
   app.type("TICKET");
+  assert.equal(dialog.open, undefined);
+  assert.deepEqual(app.words(), ["WONKA'S", "GOLDEN TICKET", "YOU FOUND IT!", ""]);
+  app.advance(1999);
+  assert.equal(movie.src, undefined);
+  app.advance(1);
   assert.equal(dialog.open, true);
+  assert.equal(app.board.classList.contains("is-ticket"), true);
   assert.match(movie.src, /^https:\/\/media1\.tenor\.com\//);
   movie.events.get("error")({});
   assert.equal(movie.hidden, true);
@@ -421,7 +427,7 @@ test("the ticket loads movie media only on discovery and stops it when dismissed
   assert.equal(dialog.open, false);
   assert.equal(movie.src, undefined);
   assert.equal(movie.hidden, true);
-  assert.equal(app.focused().className, "board-ticket");
+  assert.equal(app.focused(), app.wordmark);
   assert.equal(dialog.children.some(node => node.tagName === "A"), false);
   app.advance(11000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
@@ -438,6 +444,7 @@ test("reduced motion blocks Snake and automatic night effects, keeps gold still,
   assert.deepEqual(app.frame(), frame);
   app.advance(1);
   app.type("TICKET");
+  app.advance(2000);
   const movie = app.created.find(node => node.className === "golden-gif");
   assert.equal(movie.src, undefined);
   app.control("Play movie GIF").click();
@@ -472,4 +479,17 @@ test("effects queue behind flips, never overlap Pong, and clean up on hiding or 
   app.motion.events.get("change")({});
   assert.equal(app.board.classList.contains("is-celebration"), false);
   assert.equal(app.timers.size, 0);
+});
+test("canceling or leaving the ticket reveal prevents the delayed GIF popup", () => {
+  for (const leave of [false, true]) {
+    const app = homepage({ chance: 0.1 });
+    app.advance(5000);
+    app.type("TICKET");
+    app.advance(1000);
+    if (leave) app.events.get("pagehide")({ persisted: false });
+    else app.key("Escape");
+    app.advance(3000);
+    assert.notEqual(app.created.find(node => node.className === "golden-dialog").open, true);
+    assert.equal(app.created.find(node => node.className === "golden-gif").src, undefined);
+  }
 });
