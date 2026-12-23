@@ -11,7 +11,8 @@ Each case study repeats its project role beneath the My role heading.
 
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
-headings animate once on entering view. Reduced motion keeps all boards still.
+headings replay their flips after leaving the viewport and returning. Reduced
+motion keeps all boards still and stops any in-progress heading flips.
 Before each title change, the main board has a one-in-ten chance of playing a
 player-versus-computer Pong match. The first side to score four goals wins.
 Active play can continue beyond 15 seconds; 15 seconds without keyboard, pointer,

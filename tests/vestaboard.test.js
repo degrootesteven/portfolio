@@ -6,12 +6,13 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "assets", "js", "home.js"), "utf8");
 
-function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
+function homepage({ chance = 0, reducedMotion = false, hour = 12, headingTexts = [] } = {}) {
   let now = 0;
   let nextId = 0;
   let startedAt = null;
   const timers = new Map();
   const created = [];
+  const observers = [];
   let focused = null;
 
   function eventTarget() {
@@ -97,6 +98,11 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
   const titles = [element(), element(), element()];
   const label = "Steven De Groote, Director of Marketing & Creative Lead";
   const wordmark = element("a");
+  const headings = headingTexts.map(text => {
+    const heading = element("h2");
+    heading.textContent = text;
+    return heading;
+  });
   name.setAttribute("data-text", "Steven De Groote");
   board.setAttribute("aria-label", label);
   board.setAttribute("data-rotate", JSON.stringify([
@@ -137,7 +143,7 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
     createElement: element,
     querySelector: selector => selector === ".vestaboard" ? board :
       selector === ".site-header .wordmark" ? wordmark : null,
-    querySelectorAll: () => [],
+    querySelectorAll: selector => selector === ".vb-heading" ? headings : [],
     getElementById: () => null
   };
   const window = {
@@ -157,9 +163,16 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
     setInterval: (callback, delay) => schedule(callback, delay, true),
     clearInterval: id => timers.delete(id),
     IntersectionObserver: class {
-      constructor(callback) { this.callback = callback; }
-      observe(target) { if (target === board) this.callback([{ target, isIntersecting: true }]); }
-      unobserve() {}
+      constructor(callback) {
+        this.callback = callback;
+        this.targets = new Set();
+        observers.push(this);
+      }
+      observe(target) {
+        this.targets.add(target);
+        if (target === board) this.callback([{ target, isIntersecting: true }]);
+      }
+      unobserve(target) { this.targets.delete(target); }
     }
   });
 
@@ -174,7 +187,13 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
     return frame().map(row => row.map(([letter]) => letter).join("").replace(/\u00a0/g, " ").trim());
   }
   return {
-    board, label, advance, frame, words, events, timers, wordmark, created, motion,
+    board, label, advance, frame, words, events, timers, wordmark, created, motion, headings,
+    intersectHeading(index, isIntersecting, intersectionRatio = isIntersecting ? 1 : 0) {
+      const target = headings[index];
+      for (const observer of observers) {
+        if (observer.targets.has(target)) observer.callback([{ target, isIntersecting, intersectionRatio }]);
+      }
+    },
     key: (key, target = document.body) => {
       const event = { key, target, preventDefault() { this.defaultPrevented = true; } };
       document.events.get("keydown")(event);
@@ -430,6 +449,63 @@ test("returning from the back-forward cache resumes normal title rotation", () =
   app.advance(11000);
   assert.equal(app.board.classList.contains("is-pong"), false);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
+});
+
+test("section headings replay after leaving view without overlapping or leaving unfinished flips", () => {
+  const app = homepage({ chance: 0.1, headingTexts: ["Selected work"] });
+  app.advance(5000);
+  const heading = app.headings[0];
+  const flipping = () => heading._vbCells.some(cell => cell.inner.classList.contains("is-flip"));
+  const text = () => heading._vbCells.map(cell => cell.front.textContent).join("").replaceAll("\u00a0", " ").trim();
+  app.intersectHeading(0, true, 0.1);
+  app.advance(100);
+  assert.equal(flipping(), false);
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), true);
+  const pending = app.timers.size;
+  app.intersectHeading(0, true, 0.1);
+  app.intersectHeading(0, true);
+  assert.equal(app.timers.size, pending);
+  app.advance(3500);
+  assert.equal(text(), "SELECTED WORK");
+  assert.equal(flipping(), false);
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), false);
+  app.intersectHeading(0, false);
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), true);
+  app.intersectHeading(0, false);
+  assert.equal(flipping(), false);
+  assert.equal(text(), "SELECTED WORK");
+  app.advance(3500);
+  assert.equal(text(), "SELECTED WORK");
+});
+
+test("heading replays respect reduced motion and cancel when the preference changes", () => {
+  const app = homepage({ chance: 0.1, reducedMotion: true, headingTexts: ["Experience"] });
+  const heading = app.headings[0];
+  const flipping = () => heading._vbCells.some(cell => cell.inner.classList.contains("is-flip"));
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), false);
+  app.motion.matches = false;
+  app.motion.events.get("change")({});
+  app.intersectHeading(0, false);
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), true);
+  app.motion.matches = true;
+  app.motion.events.get("change")({});
+  assert.equal(flipping(), false);
+  app.advance(3500);
+  assert.equal(heading._vbCells.map(cell => cell.front.textContent).join("").replaceAll("\u00a0", " ").trim(), "EXPERIENCE");
+  app.intersectHeading(0, false);
+  app.intersectHeading(0, true);
+  app.advance(100);
+  assert.equal(flipping(), false);
 });
 
 test("five header taps reveal a temporary message and restore the current title", () => {

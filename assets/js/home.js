@@ -757,16 +757,39 @@
   }
 
   function initVbHeadings() {
-    var observer = reduce ? null : new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var heading = entry.target;
-        flipVbRow(heading._vbCells, heading._vbText, true);
-        observer.unobserve(heading);
-      });
-    }, { threshold: 0.2 });
+    var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var states = new WeakMap();
+    var headings = all(".vb-heading");
 
-    all(".vb-heading").forEach(function (heading) {
+    function settleHeading(heading) {
+      var state = states.get(heading);
+      if (state.cancel) state.cancel();
+      state.cancel = null;
+      heading._vbCells.forEach(function (cell, i) {
+        paintVbCell(cell, heading._vbText[i] === " " ? "\u00a0" : heading._vbText[i]);
+      });
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var heading = entry.target;
+        var state = states.get(heading);
+        if (!entry.isIntersecting) {
+          state.visible = false;
+          settleHeading(heading);
+          return;
+        }
+        if (entry.intersectionRatio < 0.2 || state.visible) return;
+        state.visible = true;
+        if (!motion.matches) {
+          state.cancel = flipVbRow(heading._vbCells, heading._vbText, true, function () {
+            state.cancel = null;
+          });
+        }
+      });
+    }, { threshold: [0, 0.2] });
+
+    headings.forEach(function (heading) {
       var text = heading.textContent.trim();
       var label = doc.createElement("span");
       label.className = "vb-heading-label";
@@ -783,7 +806,12 @@
       heading.classList.add("is-vb-heading");
       heading._vbText = padCenter(text, vbColumns);
       heading._vbCells = buildVbRow(row, heading._vbText);
-      if (observer) observer.observe(heading);
+      states.set(heading, { visible: false, cancel: null });
+      observer.observe(heading);
+    });
+
+    motion.addEventListener("change", function () {
+      if (motion.matches) headings.forEach(settleHeading);
     });
   }
 
