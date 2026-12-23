@@ -347,7 +347,7 @@ img {
   margin: -12px 0 24px;
 }
 
-.board-game-menu, .board-arrows {
+.board-actions, .board-arrows {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -366,22 +366,12 @@ img {
 }
 
 .board-control:hover { border-color: var(--accent); color: var(--accent); }
-.board-control:focus-visible, .board-ticket:focus-visible {
+.board-control:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.board-ticket {
-  position: relative;
-  width: 44px;
-  min-height: 56px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: linear-gradient(var(--accent) 49%, #9d783d 50%, var(--accent) 52%);
-  color: var(--bg);
-  font-size: 24px;
-  cursor: pointer;
-}
+.vestaboard.is-pong { touch-action: none; }
 
 .board-game-status {
   flex-basis: 100%;
@@ -425,8 +415,8 @@ img {
   border-radius: 6px;
 }
 
-.board-easter-eggs[hidden], .board-game-menu[hidden], .board-arrows[hidden],
-.board-ticket[hidden], .golden-gif[hidden] { display: none; }
+.board-easter-eggs[hidden], .board-actions[hidden], .board-arrows[hidden],
+.board-arrows button[hidden], .golden-gif[hidden] { display: none; }
 
 @media (max-width: 720px) {
   .launch-grid { grid-template-columns: 1fr; }

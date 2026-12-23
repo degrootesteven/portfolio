@@ -12,20 +12,29 @@ The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings animate once on entering view. Reduced motion keeps all boards still.
 Before each title change, the main board has a one-in-ten chance of playing a
-15-second automatic Pong match. It restores the current name and title afterward,
-then resumes rotation and checks again before later title changes.
-Both paddles track the ball fast enough to sustain rallies on the four-row court.
+player-versus-computer Pong match. The first side to score four goals wins.
+Active play can continue beyond 15 seconds; 15 seconds without keyboard, pointer,
+or touch-control input ends the match. It restores the current name and title
+afterward, then resumes rotation and checks again before later title changes.
+The visitor controls the gold left paddle with Up/Down, W/S, pointer movement over
+the board, or touch buttons. Only the blue right paddle tracks the ball automatically.
+The computer uses medium difficulty: short-lookahead aiming, a three-tick
+reaction interval, limited paddle speed, and bounded aiming variation. Paddle contact
+changes the shot angle, so visitors can place shots instead of facing a fixed
+trajectory. The computer recenters while the ball travels away from it.
 The easter egg is disabled for reduced motion and never affects the static header.
 
 Other homepage Easter eggs:
 - Tap/click the header name five times, with no more than three seconds between
-  taps, to reveal the creative-department message and unlock the board controls.
+  taps, to trigger a random surprise directly on the board, not a choice menu.
+  The golden ticket has a five-percent chance per discovery; otherwise the
+  surprise is a message, Snake, a gold wave, or player-versus-computer Pong.
   A normal unmodified homepage-name click scrolls to the top; modified links
   retain normal browser behavior. Other pages keep their usual homepage links.
-- Type `SNAKE` outside form fields to start a game, or use the unlocked Snake
-  button. Arrow keys and touch direction buttons steer; edges wrap. Games end
+- Type `SNAKE` outside form fields to start a game. Arrow keys and touch direction
+  buttons steer; edges wrap. Games end
   on self-collision, after 20 seconds, with Escape, or with Restore board.
-- Type `GOLD` or select Gold wave for a three-second celebration.
+- Type `GOLD` for a three-second celebration, or `PONG` for Pong.
 - Between 10pm and 5am in the visitor's local time, a quarter of visits reveal a
   seven-second after-hours message instead of immediately starting rotation.
 - The golden-ticket surprise, also triggered with `TICKET`, first paints a gold
@@ -40,8 +49,10 @@ Effects wait for pending flips, pause title rotation, and restore the current
 title afterward. Restore board also stops Pong. Leaving or hiding the page
 cleans up games and media; returning resumes rotation. Reduced motion disables
 Snake, automatic after-hours messages, and rotating titles; gold waves remain
-static and the movie GIF requires an explicit Play action. The main board never
-starts an effect while Pong is playing; it tells visitors to stop or finish it.
+static and the movie GIF requires an explicit Play action. Five-click discoveries
+exclude games when reduced motion is enabled. New discoveries replace the
+current effect cleanly. Only active games show direction and Restore controls;
+there are no clickable Easter-egg choices or standalone ticket tiles.
 
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.

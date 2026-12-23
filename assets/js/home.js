@@ -183,7 +183,7 @@
     if (!pending && onComplete) onComplete();
   }
 
-  function playVbPong(board, rows, onComplete) {
+  function playVbPong(board, rows, onComplete, onScore) {
     var normal = rows.map(function (cells) { return cells.map(function (c) { return c.cur; }); });
     var label = board.getAttribute("aria-label");
     var height = rows.length;
@@ -191,6 +191,7 @@
     var leftScore = 0, rightScore = 0;
     var x = (vbColumns - 1) / 2, y = (height - 1) / 2;
     var dx = 0.7, dy = 0.35;
+    var reaction = 0, targetRight = right, aimError = 0;
     var finished = false;
 
     function draw() {
@@ -211,10 +212,16 @@
     }
 
     function step() {
-      // Paddles must track faster than the ball's vertical movement to sustain rallies.
-      left += clamp(y - 0.5 - left, -0.45, 0.45);
-      right += clamp(y - 0.5 - right, -0.45, 0.45);
-      left = clamp(left, 0, height - 2);
+      if (reaction === 0) {
+        var lookahead = dx > 0 ? Math.min(3, Math.max(0, (vbColumns - 2 - x) / dx)) : 3;
+        var anticipated = y + dy * lookahead;
+        if (anticipated < 0) anticipated = -anticipated;
+        else if (anticipated > height - 1) anticipated = 2 * (height - 1) - anticipated;
+        targetRight = dx > 0 ? clamp(anticipated - 0.5 + aimError, 0, height - 2) : (height - 2) / 2;
+        reaction = 3;
+      }
+      reaction--;
+      right += clamp(targetRight - right, -0.28, 0.28);
       right = clamp(right, 0, height - 2);
       x += dx;
       y += dy;
@@ -228,18 +235,28 @@
         if (ballRow >= paddle && ballRow < paddle + 2) {
           x = dx < 0 ? 1 : vbColumns - 2;
           dx = -dx;
+          var bounce = (y - (paddle + 0.5)) * 0.45;
+          dy = Math.abs(bounce) < 0.18 ? (dy < 0 ? -0.18 : 0.18) : clamp(bounce, -0.55, 0.55);
+          if (dx > 0) {
+            aimError = (Math.random() - 0.5) * 3.2;
+            reaction = 0;
+          }
         } else {
           if (dx < 0) rightScore++;
           else leftScore++;
+          if (onScore) onScore(leftScore, rightScore);
+          if (leftScore >= 4 || rightScore >= 4) { finish(null, "goal"); return; }
           x = (vbColumns - 1) / 2;
           y = (height - 1) / 2;
           dx = -dx;
+          aimError = 0;
+          reaction = 0;
         }
       }
       draw();
     }
 
-    function finish(event) {
+    function finish(event, reason) {
       if (finished) return;
       finished = true;
       clearInterval(timer);
@@ -251,16 +268,37 @@
       board.classList.remove("is-pong");
       board.setAttribute("aria-label", label);
       if (event && event.persisted) window.addEventListener("pageshow", onComplete, { once: true });
-      else if (!event) onComplete();
+      else if (!event) onComplete(reason || "stopped", leftScore, rightScore);
+    }
+
+    function recordActivity() {
+      clearTimeout(end);
+      end = setTimeout(function () { finish(null, "inactive"); }, 15000);
     }
 
     board.classList.add("is-pong");
-    board.setAttribute("aria-label", "Pong easter egg: an automatic 15-second match.");
+    board.setAttribute("aria-label", "Pong: first to four goals wins against a medium-difficulty computer. You control the gold left paddle. Use Up and Down, W and S, or move over the board. Ends after 15 seconds without player input.");
+    if (onScore) onScore(leftScore, rightScore);
     draw();
     var timer = setInterval(step, 140);
-    var end = setTimeout(finish, 15000);
+    var end = null;
+    recordActivity();
     window.addEventListener("pagehide", finish);
-    return finish;
+    return {
+      finish: finish,
+      move: function (delta) {
+        if (finished) return;
+        left = clamp(left + delta, 0, height - 2);
+        recordActivity();
+        draw();
+      },
+      setPosition: function (position) {
+        if (finished) return;
+        left = clamp(position, 0, height - 2);
+        recordActivity();
+        draw();
+      }
+    };
   }
 
   function initVestaboard() {
@@ -290,14 +328,14 @@
     var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var idx = 0, pending = 0, timer = null;
     var ready = false, suspended = false, requested = null;
-    var effect = null, pongFinish = null;
+    var effect = null, pong = null;
     var taps = 0, tapTimer = null, keys = "";
     var controls = doc.createElement("div");
     controls.className = "board-easter-eggs";
     controls.hidden = true;
-    var menu = doc.createElement("div");
-    menu.className = "board-game-menu";
-    menu.hidden = true;
+    var actions = doc.createElement("div");
+    actions.className = "board-actions";
+    actions.hidden = true;
     var status = doc.createElement("p");
     status.className = "board-game-status";
     status.setAttribute("role", "status");
@@ -317,21 +355,23 @@
       return control;
     }
 
-    button(menu, "Snake", "board-control", function () { requestEffect("snake"); });
-    button(menu, "Gold wave", "board-control", function () { requestEffect("celebration"); });
-    var quit = button(menu, "Restore board", "board-control", function () { restoreBoard(); });
-    var ticket = button(controls, "\u2605", "board-ticket", openTicket);
-    ticket.setAttribute("aria-label", "Open Wonka's Golden Ticket");
-    ticket.hidden = true;
-    controls.appendChild(menu);
+    var quit = button(actions, "Restore board", "board-control", function () { restoreBoard(); });
+    controls.appendChild(actions);
     controls.appendChild(directions);
     controls.appendChild(status);
     board.after(controls);
 
+    var directionButtons = [];
     [["Up", 0, -1], ["Left", -1, 0], ["Down", 0, 1], ["Right", 1, 0]].forEach(function (direction) {
-      button(directions, direction[0], "board-control", function () {
+      directionButtons.push(button(directions, direction[0], "board-control", function () {
         if (effect && effect.turn) effect.turn(direction[1], direction[2]);
-      });
+        else if (pong) pong.move(direction[2]);
+      }));
+    });
+    board.addEventListener("pointermove", function (event) {
+      if (!pong) return;
+      var bounds = board.getBoundingClientRect();
+      pong.setPosition(Math.floor((event.clientY - bounds.top) / bounds.height * rows.length) - 1);
     });
 
     var dialog = doc.createElement("dialog");
@@ -403,10 +443,19 @@
       resumeRotation();
     });
 
-    function unlock() {
+    function showGameControls(game, focus) {
       controls.hidden = false;
-      menu.hidden = false;
-      ticket.hidden = false;
+      actions.hidden = false;
+      directions.hidden = false;
+      directions.setAttribute("aria-label", game === "pong" ? "Pong paddle controls" : "Snake directions");
+      directionButtons.forEach(function (control, i) { control.hidden = game === "pong" && (i === 1 || i === 3); });
+      if (focus) quit.focus({ preventScroll: true });
+    }
+
+    function hideGameControls() {
+      if (wordmark && doc.activeElement && controls.contains(doc.activeElement)) wordmark.focus({ preventScroll: true });
+      actions.hidden = true;
+      directions.hidden = true;
     }
 
     function clearRotation() {
@@ -424,7 +473,7 @@
     function restoreBoard(resume) {
       requested = null;
       if (effect) effect.finish(false);
-      if (pongFinish) pongFinish();
+      if (pong) pong.finish();
       if (resume !== false) {
         status.textContent = "Back to the regular board.";
         resumeRotation();
@@ -432,26 +481,21 @@
     }
 
     function requestEffect(mode) {
-      if (mode === "night") {
-        controls.hidden = false;
-        menu.hidden = false;
-      } else unlock();
+      controls.hidden = false;
       if (dialog.open) return;
       if (!ready || pending) {
         requested = mode;
         status.textContent = "Your surprise will start when the tiles finish changing.";
         return;
       }
-      if (board.classList.contains("is-pong")) {
-        status.textContent = "Pong is playing. Choose Restore board to stop it, or try again after the match.";
-        return;
-      }
-      if (mode === "snake" && motion.matches) {
-        status.textContent = "Snake is disabled while reduced motion is on.";
+      if ((mode === "snake" || mode === "pong") && motion.matches) {
+        status.textContent = (mode === "snake" ? "Snake" : "Pong") + " is disabled while reduced motion is on.";
         return;
       }
       restoreBoard(false);
       clearRotation();
+      hideGameControls();
+      if (mode === "pong") { startPong(true); return; }
       var normal = rows.map(function (cells) { return cells.map(function (c) { return c.cur; }); });
       var label = board.getAttribute("aria-label");
       var tick = null, end = null, finished = false;
@@ -470,7 +514,7 @@
         });
         board.classList.remove("is-" + mode);
         board.setAttribute("aria-label", label);
-        directions.hidden = true;
+        hideGameControls();
         effect = null;
         status.textContent = mode === "snake" ? "Snake ended. Score: " + score + "." : "Back to the regular board.";
         if (resume !== false) resumeRotation();
@@ -480,7 +524,7 @@
         var snake = [[4, 1], [3, 1], [2, 1]];
         var dx = 1, dy = 0, nextX = 1, nextY = 0, turned = false;
         var food;
-        directions.hidden = false;
+        showGameControls("snake", false);
         current.turn = function (x, y) {
           if (turned || (x === -dx && y === -dy)) return;
           nextX = x;
@@ -564,11 +608,26 @@
       }
     }
 
+    function startPong(focus) {
+      clearRotation();
+      showGameControls("pong", focus);
+      var finalScore = "";
+      pong = playVbPong(board, rows, function (reason, you, computer) {
+        pong = null;
+        hideGameControls();
+        status.textContent = (reason === "goal" ? (you > computer ? "You win! " : "Computer wins. ") :
+          reason === "inactive" ? "Pong ended after 15 seconds without input. " : "Pong finished. ") + finalScore;
+        resumeRotation();
+      }, function (you, computer) {
+        finalScore = "You: " + you + ". Computer: " + computer + ".";
+        status.textContent = "Pong (medium) - " + finalScore + " First to 4 wins. Gold is your paddle. Use Up/Down, W/S, or move over the board. Ends after 15 seconds without input.";
+      });
+    }
+
     function changeTitle() {
       if (pending || effect || suspended || doc.hidden || dialog.open) return;
       if (Math.random() < 0.1) {
-        clearRotation();
-        pongFinish = playVbPong(board, rows, function () { pongFinish = null; resumeRotation(); });
+        startPong(false);
         return;
       }
       idx = (idx + 1) % titles.length;
@@ -589,14 +648,24 @@
       window.scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
       clearTimeout(tapTimer);
       taps++;
-      if (taps === 5) { taps = 0; requestEffect("secret"); }
+      if (taps === 5) {
+        taps = 0;
+        var roll = Math.random();
+        var surprises = motion.matches ? ["secret", "celebration"] : ["secret", "snake", "celebration", "pong"];
+        requestEffect(roll < 0.05 ? "ticket" : surprises[Math.floor((roll - 0.05) / 0.95 * surprises.length)]);
+      }
       else tapTimer = setTimeout(function () { taps = 0; }, 3000);
     });
 
     doc.addEventListener("keydown", function (event) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
           (event.target.closest && event.target.closest("input, textarea, select, [contenteditable], dialog"))) return;
-      if (event.key === "Escape" && (effect || requested)) { event.preventDefault(); restoreBoard(); return; }
+      if (event.key === "Escape" && (effect || requested || pong)) { event.preventDefault(); restoreBoard(); return; }
+      if (pong && ["ArrowUp", "ArrowDown", "w", "W", "s", "S"].indexOf(event.key) >= 0) {
+        event.preventDefault();
+        pong.move(event.key === "ArrowUp" || event.key.toLowerCase() === "w" ? -1 : 1);
+        return;
+      }
       var arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
       if (effect && effect.turn && arrows[event.key]) {
         event.preventDefault();
@@ -608,6 +677,7 @@
       if (keys.endsWith("SNAKE")) { keys = ""; requestEffect("snake"); }
       else if (keys.endsWith("GOLD")) { keys = ""; requestEffect("celebration"); }
       else if (keys.endsWith("TICKET")) { keys = ""; requestEffect("ticket"); }
+      else if (keys.endsWith("PONG")) { keys = ""; requestEffect("pong"); }
     });
 
     function suspend(event) {
@@ -635,10 +705,6 @@
 
     function activateBoard() {
       ready = true;
-      if (Math.random() < 0.05) {
-        controls.hidden = false;
-        ticket.hidden = false;
-      }
       var hour = new Date().getHours();
       if (requested) requestEffect(requested);
       else if (!motion.matches && !suspended && !doc.hidden && (hour >= 22 || hour < 5) && Math.random() < 0.25) requestEffect("night");

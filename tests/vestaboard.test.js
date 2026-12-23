@@ -73,6 +73,8 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
       focus() { focused = this; },
       scrollIntoView() {},
       closest() { return null; },
+      contains(other) { return this === other || this.children.some(child => child.contains(other)); },
+      getBoundingClientRect() { return { top: 0, height: 400 }; },
       showModal() { this.open = true; },
       close() { this.open = false; this.events.get("close")?.({ target: this }); },
       click() {
@@ -129,6 +131,7 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
     ...documentTarget,
     readyState: "complete",
     hidden: false,
+    get activeElement() { return focused; },
     documentElement: { classList: { add() {} }, scrollHeight: 900 },
     body: element(),
     createElement: element,
@@ -186,7 +189,7 @@ function homepage({ chance = 0, reducedMotion = false, hour = 12 } = {}) {
   };
 }
 
-test("a winning title-change roll plays moving Pong for 15 seconds and resumes rotation", () => {
+test("a winning title-change roll plays moving Pong and resumes rotation after 15 idle seconds", () => {
   const app = homepage({ chance: 0.099999 });
   app.advance(5000);
   assert.equal(app.startedAt(), null);
@@ -204,12 +207,80 @@ test("a winning title-change roll plays moving Pong for 15 seconds and resumes r
   assert.equal(app.board.classList.contains("is-pong"), true);
   app.advance(1);
   assert.equal(app.board.classList.contains("is-pong"), false);
+  assert.match(app.created.find(node => node.className === "board-game-status").textContent, /15 seconds without input/);
   assert.equal(app.board.getAttribute("aria-label"), app.label);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
   assert.ok(app.frame().flat().every(([, color]) => !color));
   app.setChance(0.1);
   app.advance(11000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
+});
+
+test("keyboard, touch, and pointer input keep Pong active beyond the original 15 seconds", () => {
+  for (const interact of [
+    app => app.key("ArrowUp"),
+    app => app.control("Up").click(),
+    app => app.board.events.get("pointermove")({ clientY: 150 })
+  ]) {
+    const app = homepage({ chance: 0.5 });
+    app.advance(5000);
+    app.type("PONG");
+    app.advance(14000);
+    interact(app);
+    app.advance(1500);
+    assert.equal(app.board.classList.contains("is-pong"), true);
+  }
+});
+
+test("active Pong can run longer than 15 seconds and ends exactly 15 seconds after the last input", () => {
+  const app = homepage({ chance: 0.5 });
+  app.advance(5000);
+  app.type("PONG");
+  for (let tick = 0; tick < 150; tick++) {
+    const cells = app.frame();
+    const ball = cells.flat().findIndex(([, color]) => color === "#f3f2ee");
+    const row = ball < 0 ? 1 : Math.floor(ball / 22);
+    const top = Math.max(0, row - 1);
+    app.board.events.get("pointermove")({ clientY: (top + 1.5) * 100 });
+    app.advance(140);
+  }
+  assert.equal(app.board.classList.contains("is-pong"), true);
+  app.board.events.get("pointermove")({ clientY: 150 });
+  app.advance(14999);
+  assert.equal(app.board.classList.contains("is-pong"), true);
+  app.advance(1);
+  assert.equal(app.board.classList.contains("is-pong"), false);
+  assert.equal(app.board.getAttribute("aria-label"), app.label);
+  assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
+  assert.match(app.created.find(node => node.className === "board-game-status").textContent, /15 seconds without input/);
+});
+
+test("either side winning four goals ends Pong immediately and resumes title rotation", () => {
+  for (const playerWins of [true, false]) {
+    const app = homepage({ chance: playerWins ? 0.99 : 0.5 });
+    app.advance(5000);
+    app.type("PONG");
+    let lastYou = 0, lastComputer = 0;
+    for (let tick = 0; tick < 1500 && app.board.classList.contains("is-pong"); tick++) {
+      const cells = app.frame();
+      lastYou = Number(cells[0][9][0]);
+      lastComputer = Number(cells[0][12][0]);
+      assert.ok(lastYou < 4 && lastComputer < 4);
+      const ball = cells.flat().findIndex(([, color]) => color === "#f3f2ee");
+      const row = ball < 0 ? 1 : Math.floor(ball / 22);
+      const top = playerWins ? Math.max(0, row - 1) : row <= 1 ? 2 : 0;
+      app.board.events.get("pointermove")({ clientY: (top + 1.5) * 100 });
+      app.advance(140);
+    }
+    assert.equal(app.board.classList.contains("is-pong"), false);
+    const status = app.created.find(node => node.className === "board-game-status").textContent;
+    assert.match(status, playerWins ? /^You win! You: 4\. Computer: [0-3]\./ : /^Computer wins\. You: [0-3]\. Computer: 4\./);
+    assert.equal(playerWins ? lastYou : lastComputer, 3);
+    assert.equal(app.board.getAttribute("aria-label"), app.label);
+    app.setChance(0.5);
+    app.advance(11000);
+    assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
+  }
 });
 
 test("each title change rolls again, preserves the current title, and can trigger another match", () => {
@@ -243,8 +314,9 @@ test("reduced motion disables Pong and leaves the board static", () => {
 });
 
 test("Pong returns at least three shots instead of scoring on every crossing", () => {
-  const app = homepage();
-  app.advance(10000);
+  const app = homepage({ chance: 0.5 });
+  app.advance(5000);
+  app.type("PONG");
   let previousColumn = null;
   let previousScore = 0;
   let direction = 0;
@@ -258,6 +330,10 @@ test("Pong returns at least three shots instead of scoring on every crossing", (
     if (score !== previousScore) { previousColumn = null; direction = 0; }
     const ball = cells.flat().findIndex(([, color]) => color === "#f3f2ee");
     if (ball >= 0) {
+      const top = cells.findIndex(row => row[0][1] === "#c9a15a");
+      const target = Math.min(2, Math.max(0, Math.floor(ball / 22) - 1));
+      if (top > target) app.key("ArrowUp");
+      else if (top < target) app.key("ArrowDown");
       const column = ball % 22;
       if (previousColumn !== null) {
         const movement = Math.sign(column - previousColumn);
@@ -274,6 +350,65 @@ test("Pong returns at least three shots instead of scoring on every crossing", (
   assert.ok(leftReturns >= 1 && rightReturns >= 1 && leftReturns + rightReturns >= 3,
     `Expected rallies from both paddles; got ${leftReturns} left returns, ${rightReturns} right returns, and ${score} points`);
   assert.ok(score <= 1, `Too many missed shots: ${score} points`);
+});
+
+test("medium computer returns most shots but gives a responsive player scoring opportunities", () => {
+  let computerReturns = 0, playerReturns = 0, playerPoints = 0, computerPoints = 0;
+  for (let game = 0; game < 24; game++) {
+    const app = homepage({ chance: 0.1 });
+    app.advance(5000);
+    app.type("PONG");
+    let previousColumn = null, direction = 0, previousScore = 0, seed = game + 1;
+    for (let tick = 0; tick < 107; tick++) {
+      const before = app.frame();
+      const ball = before.flat().findIndex(([, color]) => color === "#f3f2ee");
+      if (ball >= 0 && (game % 3 !== 2 || tick % 3 === 0)) {
+        const row = Math.floor(ball / 22);
+        const top = before.findIndex(cells => cells[0][1] === "#c9a15a");
+        const target = game % 3 === 1 && playerReturns % 2 ? Math.min(2, row) : Math.max(0, row - 1);
+        if (top > target) app.control("Up").click();
+        else if (top < target) app.control("Down").click();
+      }
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      app.setChance(seed / 4294967296);
+      app.advance(140);
+      const cells = app.frame();
+      const score = Number(cells[0][9][0]) + Number(cells[0][12][0]);
+      if (score !== previousScore) { previousColumn = null; direction = 0; }
+      const position = cells.flat().findIndex(([, color]) => color === "#f3f2ee");
+      if (position >= 0) {
+        const column = position % 22;
+        if (previousColumn !== null) {
+          const movement = Math.sign(column - previousColumn);
+          if (movement && direction && movement !== direction) {
+            if (movement < 0) computerReturns++;
+            else playerReturns++;
+          }
+          if (movement) direction = movement;
+        }
+        previousColumn = column;
+      }
+      previousScore = score;
+    }
+    const final = app.frame();
+    playerPoints += Number(final[0][9][0]);
+    computerPoints += Number(final[0][12][0]);
+  }
+  const returnRate = computerReturns / (computerReturns + playerPoints);
+  const results = JSON.stringify({ computerReturns, playerReturns, playerPoints, computerPoints, returnRate });
+  assert.ok(returnRate >= 0.6 && returnRate <= 0.95, results);
+  assert.ok(playerReturns >= 24 && computerReturns >= 24, results);
+  assert.ok(playerPoints > 0, results);
+});
+
+test("medium computer can score against an idle player without moving the player's paddle", () => {
+  const app = homepage({ chance: 0.5 });
+  app.advance(5000);
+  app.type("PONG");
+  app.advance(14980);
+  const cells = app.frame();
+  assert.ok(Number(cells[0][12][0]) >= 1);
+  assert.equal(cells.findIndex(row => row[0][1] === "#c9a15a"), 1);
 });
 
 test("leaving during Pong clears its timers and restores the normal board", () => {
@@ -383,23 +518,18 @@ test("gold waves change the tiles for three seconds without changing the title",
   assert.ok(app.frame().flat().every(([, color]) => !color));
 });
 
-test("after-hours surprises and rare ticket appearances respect their probability thresholds", () => {
+test("after-hours surprises respect their probability thresholds without exposing a picker", () => {
   const night = homepage({ chance: 0.249999, hour: 23 });
   night.advance(5000);
   assert.equal(night.board.classList.contains("is-night"), true);
   assert.equal(night.words()[0], "STILL MAKING THINGS");
-  assert.equal(night.created.find(node => node.className === "board-ticket").hidden, true);
+  assert.equal(night.created.some(node => node.className === "board-ticket"), false);
+  assert.equal(night.created.find(node => node.className === "board-actions").hidden, true);
   night.advance(7000);
   assert.equal(night.board.classList.contains("is-night"), false);
   const quiet = homepage({ chance: 0.25, hour: 23 });
   quiet.advance(5000);
   assert.equal(quiet.board.classList.contains("is-night"), false);
-  const rare = homepage({ chance: 0.049999 });
-  rare.advance(5000);
-  assert.equal(rare.created.find(node => node.className === "board-ticket").hidden, false);
-  const ordinary = homepage({ chance: 0.05 });
-  ordinary.advance(5000);
-  assert.equal(ordinary.created.find(node => node.className === "board-ticket").hidden, true);
 });
 
 test("the ticket loads movie media only on discovery and stops it when dismissed or unavailable", () => {
@@ -454,7 +584,7 @@ test("reduced motion blocks Snake and automatic night effects, keeps gold still,
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "DIRECTOR OF", "MARKETING &", "CREATIVE LEAD"]);
 });
 
-test("effects queue behind flips, never overlap Pong, and clean up on hiding or navigation", () => {
+test("effects queue behind flips, replace Pong cleanly, and clean up on hiding or navigation", () => {
   const app = homepage({ chance: 0.1 });
   app.type("GOLD");
   app.advance(5000);
@@ -471,7 +601,8 @@ test("effects queue behind flips, never overlap Pong, and clean up on hiding or 
   app.advance(7000);
   assert.equal(app.board.classList.contains("is-pong"), true);
   app.type("GOLD");
-  assert.equal(app.board.classList.contains("is-celebration"), false);
+  assert.equal(app.board.classList.contains("is-celebration"), true);
+  assert.equal(app.board.classList.contains("is-pong"), false);
   app.control("Restore board").click();
   assert.equal(app.board.classList.contains("is-pong"), false);
   app.type("GOLD");
@@ -480,6 +611,48 @@ test("effects queue behind flips, never overlap Pong, and clean up on hiding or 
   assert.equal(app.board.classList.contains("is-celebration"), false);
   assert.equal(app.timers.size, 0);
 });
+
+test("five taps select a surprise directly, with rare tickets and no choice buttons", () => {
+  for (const [chance, mode] of [[0.049999, "ticket"], [0.05, "secret"], [0.4, "snake"], [0.6, "celebration"], [0.9, "pong"]]) {
+    const app = homepage({ chance: 0.1 });
+    app.advance(5000);
+    app.setChance(chance);
+    for (let tap = 0; tap < 5; tap++) app.wordmark.click();
+    assert.equal(app.board.classList.contains("is-" + mode), true, mode);
+    assert.equal(app.created.some(node => node.tagName === "BUTTON" && ["Snake", "Gold wave", "\u2605"].includes(node.textContent)), false);
+    const actions = app.created.find(node => node.className === "board-actions");
+    assert.equal(actions.hidden, mode !== "snake" && mode !== "pong");
+  }
+  const reduced = homepage({ reducedMotion: true, chance: 0.9 });
+  for (let tap = 0; tap < 5; tap++) reduced.wordmark.click();
+  assert.equal(reduced.board.classList.contains("is-celebration"), true);
+});
+
+test("Pong leaves the player paddle still and responds to keys, touch controls, and pointer position", () => {
+  const app = homepage({ chance: 0.1 });
+  app.advance(5000);
+  app.type("PONG");
+  const paddle = column => app.frame().findIndex(row => row[column][1] === (column === 0 ? "#c9a15a" : "#526e9e"));
+  app.advance(3 * 140);
+  assert.equal(paddle(0), 1);
+  assert.equal(paddle(21), 2);
+  assert.equal(app.key("ArrowUp").defaultPrevented, true);
+  assert.equal(paddle(0), 0);
+  app.control("Down").click();
+  assert.equal(paddle(0), 1);
+  app.key("s");
+  assert.equal(paddle(0), 2);
+  app.key("w");
+  assert.equal(paddle(0), 1);
+  app.board.events.get("pointermove")({ clientY: 10 });
+  assert.equal(paddle(0), 0);
+  assert.equal(app.control("Left").hidden, true);
+  assert.equal(app.control("Right").hidden, true);
+  app.key("Escape");
+  assert.equal(app.board.classList.contains("is-pong"), false);
+  assert.equal(app.focused(), app.wordmark);
+});
+
 test("canceling or leaving the ticket reveal prevents the delayed GIF popup", () => {
   for (const leave of [false, true]) {
     const app = homepage({ chance: 0.1 });
