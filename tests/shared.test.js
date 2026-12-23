@@ -24,9 +24,24 @@ function navigation(initialScroll = 0, wordmarks = [], readouts = []) {
   const buttons = [];
   const scrolls = [];
   const focus = [];
-  const motion = { matches: false };
+  const frames = new Map();
+  const drawing = [];
+  let nextFrame = 0;
+  let now = 0;
+  let motionChange;
+  const motion = { matches: false, addEventListener: (type, callback) => { motionChange = callback; } };
+  const canvas = {
+    ...element(),
+    getContext: () => ({
+      setTransform() {},
+      clearRect() { drawing.push("clear"); },
+      fillRect() { drawing.push("fill"); }
+    })
+  };
   const window = {
     scrollY: initialScroll,
+    innerWidth: 1200,
+    innerHeight: 800,
     matchMedia: () => motion,
     addEventListener: (type, callback) => windowEvents.set(type, callback),
     scrollTo: options => {
@@ -44,22 +59,61 @@ function navigation(initialScroll = 0, wordmarks = [], readouts = []) {
     querySelector: selector => selector === ".site-header .wordmark" ? {
       focus: options => focus.push(options)
     } : null,
-    createElement: () => ({
+    createElement: tag => tag === "canvas" ? canvas : ({
       ...element(),
       addEventListener: (type, callback) => buttonEvents.set(type, callback)
     }),
-    body: { appendChild: button => buttons.push(button) },
+    body: { appendChild: button => buttons.push(button), prepend() {} },
     addEventListener: (type, callback) => documentEvents.set(type, callback)
   };
-  vm.runInNewContext(source, { document, window });
+  vm.runInNewContext(source, {
+    document, window, performance: { now: () => now },
+    requestAnimationFrame: callback => { const id = ++nextFrame; frames.set(id, callback); return id; },
+    cancelAnimationFrame: id => frames.delete(id)
+  });
   documentEvents.get("DOMContentLoaded")();
   return {
-    button: buttons[0], window, motion, scrolls, focus,
+    button: buttons[0], window, motion, scrolls, focus, canvas, drawing, frames,
+    move: event => windowEvents.get("pointermove")(event),
+    animate: time => {
+      now = time;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      callbacks.forEach(callback => callback(time));
+    },
+    changeMotion: value => { motion.matches = value; motionChange(); },
     scroll: position => { window.scrollY = position; windowEvents.get("scroll")(); },
     pageshow: () => windowEvents.get("pageshow")(),
     click: () => buttonEvents.get("click")()
   };
 }
+
+test("background tiles flip on mouse movement and stop after the animation", () => {
+  const app = navigation();
+  assert.equal(app.canvas.attributes["aria-hidden"], "true");
+  app.move({ pointerType: "mouse", clientX: 120, clientY: 100 });
+  assert.equal(app.frames.size, 1);
+  app.animate(200);
+  assert.ok(app.drawing.includes("fill"));
+  app.animate(801);
+  assert.equal(app.frames.size, 0);
+});
+
+test("background respects touch and changes to reduced motion", () => {
+  const app = navigation();
+  app.move({ pointerType: "touch", clientX: 10, clientY: 10 });
+  assert.equal(app.frames.size, 0);
+  app.move({ pointerType: "mouse", clientX: 10, clientY: 10 });
+  assert.equal(app.frames.size, 1);
+  app.changeMotion(true);
+  assert.equal(app.frames.size, 0);
+  assert.ok(app.drawing.includes("clear"));
+  app.move({ pointerType: "mouse", clientX: 50, clientY: 50 });
+  assert.equal(app.frames.size, 0);
+  app.changeMotion(false);
+  app.move({ pointerType: "pen", clientX: 50, clientY: 50 });
+  assert.equal(app.frames.size, 1);
+});
 
 test("Back to top appears only after 400 pixels and tracks restored scroll positions", () => {
   const app = navigation();

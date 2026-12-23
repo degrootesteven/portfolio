@@ -1,5 +1,76 @@
 // Shared navigation and case-study galleries.
 document.addEventListener("DOMContentLoaded", function () {
+  var backgroundMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var backgroundBoard = document.createElement("canvas");
+  backgroundBoard.className = "background-board";
+  backgroundBoard.setAttribute("aria-hidden", "true");
+  var backgroundContext = backgroundBoard.getContext("2d");
+  if (backgroundContext) {
+    document.body.prepend(backgroundBoard);
+    var backgroundCells = new Map();
+    var backgroundFrame = null;
+    var backgroundColors = ["rgba(201, 161, 90, 0.22)", "rgba(110, 139, 119, 0.22)", "rgba(115, 129, 165, 0.22)"];
+
+    function resizeBackgroundBoard() {
+      var scale = Math.min(window.devicePixelRatio || 1, 2);
+      backgroundBoard.width = Math.ceil(window.innerWidth * scale);
+      backgroundBoard.height = Math.ceil(window.innerHeight * scale);
+      backgroundContext.setTransform(scale, 0, 0, scale, 0, 0);
+      backgroundCells.clear();
+    }
+
+    function drawBackgroundBoard(now) {
+      backgroundContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      backgroundCells.forEach(function (cell, key) {
+        var progress = (now - cell.started) / 800;
+        if (progress >= 1) {
+          backgroundCells.delete(key);
+          return;
+        }
+        var x = cell.column * 56;
+        var y = cell.row * 72;
+        var fade = Math.min(1, (1 - progress) * 3);
+        var flip = Math.abs(Math.cos(progress * Math.PI * 3));
+        backgroundContext.globalAlpha = fade;
+        backgroundContext.fillStyle = "rgba(8, 8, 10, 0.65)";
+        backgroundContext.fillRect(x, y, 52, 68);
+        backgroundContext.fillStyle = backgroundColors[cell.color];
+        backgroundContext.fillRect(x, y + 34 - 33 * flip, 52, 33 * flip);
+        backgroundContext.fillRect(x, y + 35, 52, 33);
+      });
+      backgroundContext.globalAlpha = 1;
+      backgroundFrame = backgroundCells.size ? requestAnimationFrame(drawBackgroundBoard) : null;
+    }
+
+    function moveBackgroundBoard(event) {
+      if (backgroundMotion.matches || event.pointerType === "touch") return;
+      var column = Math.floor(event.clientX / 56);
+      var row = Math.floor(event.clientY / 72);
+      var key = column + ":" + row;
+      if (backgroundCells.has(key)) return;
+      backgroundCells.set(key, {
+        column: column,
+        row: row,
+        started: performance.now(),
+        color: Math.floor(Math.random() * backgroundColors.length)
+      });
+      if (backgroundFrame === null) backgroundFrame = requestAnimationFrame(drawBackgroundBoard);
+    }
+
+    function updateBackgroundMotion() {
+      if (!backgroundMotion.matches) return;
+      if (backgroundFrame !== null) cancelAnimationFrame(backgroundFrame);
+      backgroundFrame = null;
+      backgroundCells.clear();
+      backgroundContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+
+    resizeBackgroundBoard();
+    window.addEventListener("resize", resizeBackgroundBoard, { passive: true });
+    window.addEventListener("pointermove", moveBackgroundBoard, { passive: true });
+    backgroundMotion.addEventListener("change", updateBackgroundMotion);
+  }
+
   function renderStaticBoard(element, className) {
     var name = element.textContent.trim();
     var board = document.createElement("span");

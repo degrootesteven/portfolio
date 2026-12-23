@@ -13,6 +13,9 @@ The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
 headings replay their flips after leaving the viewport and returning. Reduced
 motion keeps all boards still and stops any in-progress heading flips.
+A faint board texture connects the pages; moving a mouse or pen over it briefly
+flips its background tiles. The decorative effect does not intercept clicks,
+and reduced motion keeps it still.
 Before each title change, the main board has a one-in-ten chance of playing a
 player-versus-computer Pong match. The first side to score four goals wins.
 Active play can continue beyond 15 seconds; 15 seconds without keyboard, pointer,
