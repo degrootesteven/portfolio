@@ -255,6 +255,32 @@ img {
 }
 
 .vb-heading .vestaboard { margin: 0; }
+.vb-readout {
+  --vb-cell: clamp(18px, 3vw, 32px);
+  display: inline-flex;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #050506;
+  vertical-align: middle;
+}
+
+.vb-readout .vb-cell {
+  width: var(--vb-cell);
+  flex: 0 0 var(--vb-cell);
+}
+
+.vb-readout .vb-face {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.case-stats .vb-readout {
+  --vb-cell: clamp(26px, 4vw, 38px);
+  margin-bottom: 8px;
+}
+
 .contact-cta .vb-heading.is-vb-heading { margin: 0 24px 16px; }
 
 @media (prefers-reduced-motion: reduce) {

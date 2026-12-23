@@ -1,9 +1,9 @@
 // Shared navigation and case-study galleries.
 document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll(".wordmark").forEach(function (wordmark) {
-    var name = wordmark.textContent.trim();
+  function renderStaticBoard(element, className) {
+    var name = element.textContent.trim();
     var board = document.createElement("span");
-    board.className = "wordmark-board";
+    board.className = className;
     board.setAttribute("aria-hidden", "true");
     name.toUpperCase().split("").forEach(function (letter) {
       var cell = document.createElement("span");
@@ -14,10 +14,22 @@ document.addEventListener("DOMContentLoaded", function () {
       cell.appendChild(face);
       board.appendChild(cell);
     });
-    wordmark.setAttribute("aria-label", name);
-    wordmark.textContent = "";
-    wordmark.appendChild(board);
+    var label = document.createElement("span");
+    label.className = "vb-heading-label";
+    label.textContent = name;
+    element.textContent = "";
+    element.appendChild(label);
+    element.appendChild(board);
+  }
+
+  document.querySelectorAll(".wordmark").forEach(function (wordmark) {
+    wordmark.setAttribute("aria-label", wordmark.textContent.trim());
+    renderStaticBoard(wordmark, "wordmark-board");
     wordmark.classList.add("is-vb-wordmark");
+  });
+
+  document.querySelectorAll(".case-stats .num, [data-board-readout]").forEach(function (readout) {
+    renderStaticBoard(readout, "vb-readout");
   });
 
   var icon = document.querySelector('link[rel="icon"]');
