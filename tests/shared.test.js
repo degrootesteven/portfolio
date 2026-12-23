@@ -61,6 +61,37 @@ function navigation(initialScroll = 0, wordmarks = [], readouts = []) {
   };
 }
 
+test("Back to top appears only after 400 pixels and tracks restored scroll positions", () => {
+  const app = navigation();
+  assert.equal(app.button.hidden, true);
+  app.scroll(400);
+  assert.equal(app.button.hidden, true);
+  app.scroll(401);
+  assert.equal(app.button.hidden, false);
+  app.window.scrollY = 0;
+  app.pageshow();
+  assert.equal(app.button.hidden, true);
+  assert.equal(navigation(600).button.hidden, false);
+});
+
+test("Back to top scrolls smoothly, restores header focus, and hides at the top", () => {
+  const app = navigation(600);
+  app.click();
+  assert.equal(app.scrolls[0].top, 0);
+  assert.equal(app.scrolls[0].behavior, "smooth");
+  assert.equal(app.focus[0].preventScroll, true);
+  assert.equal(app.button.hidden, true);
+});
+
+test("Back to top uses the current reduced-motion preference for instant scrolling", () => {
+  const app = navigation(600);
+  app.motion.matches = true;
+  app.click();
+  assert.equal(app.scrolls[0].top, 0);
+  assert.equal(app.scrolls[0].behavior, "instant");
+  assert.equal(app.button.hidden, true);
+});
+
 test("Static result boards preserve readable text, spaces, and numeric punctuation", () => {
   const readouts = [element("1,566"), element("$4M+"), element("Brand launch")];
   navigation(0, [], readouts);

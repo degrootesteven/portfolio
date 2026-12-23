@@ -32,6 +32,28 @@ document.addEventListener("DOMContentLoaded", function () {
     renderStaticBoard(readout, "vb-readout");
   });
 
+  var backToTop = document.createElement("button");
+  backToTop.type = "button";
+  backToTop.className = "back-to-top";
+  backToTop.textContent = "\u2191 Back to top";
+  backToTop.setAttribute("aria-label", "Back to top");
+  backToTop.hidden = true;
+  document.body.appendChild(backToTop);
+
+  function updateBackToTop() {
+    backToTop.hidden = window.scrollY <= 400;
+  }
+
+  backToTop.addEventListener("click", function () {
+    var homeLink = document.querySelector(".site-header .wordmark");
+    if (homeLink) homeLink.focus({ preventScroll: true });
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+  });
+  window.addEventListener("scroll", updateBackToTop, { passive: true });
+  window.addEventListener("pageshow", updateBackToTop);
+  updateBackToTop();
+
   var icon = document.querySelector('link[rel="icon"]');
   if (icon) {
     var staticIcon = icon.href;

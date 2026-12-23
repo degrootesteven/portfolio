@@ -30,6 +30,9 @@ using existing portfolio evidence, with links to the supporting experience and
 case study. Readouts preserve screen-reader text and stay readable without
 JavaScript; they do not join the hero's title rotation or Pong animation.
 
+A shared Back to top button appears after scrolling 400 pixels. It returns focus
+to the header homepage link and scrolls smoothly, or instantly with reduced motion.
+
 ## Structure
 
 ```
@@ -109,6 +112,7 @@ well as publishing the site files; pushing to GitHub does not update Apps Script
 
 Run the handler's local tests with `node --test tests/contact.test.js`.
 Run the board's easter-egg tests with `node --test tests/vestaboard.test.js`.
+Run shared navigation tests with `node --test tests/shared.test.js`.
 
 ## Local preview
 

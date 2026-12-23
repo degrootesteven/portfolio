@@ -147,6 +147,31 @@ img {
   }
 }
 
+/* Back to top */
+
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--bg-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.back-to-top[hidden] { display: none; }
+.back-to-top:hover { background: var(--accent); color: var(--bg); }
+.back-to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
 /* Hero */
 
 .hero {
