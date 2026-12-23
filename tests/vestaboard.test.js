@@ -422,6 +422,7 @@ test("the ticket loads movie media only on discovery and stops it when dismissed
   assert.equal(movie.src, undefined);
   assert.equal(movie.hidden, true);
   assert.equal(app.focused().className, "board-ticket");
+  assert.equal(dialog.children.some(node => node.tagName === "A"), false);
   app.advance(11000);
   assert.deepEqual(app.words(), ["STEVEN DE GROOTE", "", "WEB DEVELOPER", ""]);
 });

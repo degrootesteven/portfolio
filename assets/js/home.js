@@ -358,16 +358,10 @@
       if (movie.hidden) playMovie();
       else stopMovie();
     });
-    var credit = doc.createElement("a");
-    credit.href = "https://tenor.com/view/golden-ticket-charlie-willy-wonka-and-the-chocolate-factory-smile-happy-gif-15411342";
-    credit.target = "_blank";
-    credit.rel = "noopener noreferrer";
-    credit.textContent = "View GIF and attribution on Tenor";
-    dialog.appendChild(credit);
     doc.body.appendChild(dialog);
 
     function playMovie() {
-      movieStatus.textContent = "Loading the movie GIF from Tenor.";
+      movieStatus.textContent = "Loading the movie GIF.";
       movie.hidden = false;
       movie.src = "https://media1.tenor.com/m/YOkwSip30SEAAAAC/golden-ticket-charlie.gif";
       playback.textContent = "Pause movie GIF";
@@ -383,7 +377,7 @@
     movie.addEventListener("load", function () { movieStatus.textContent = ""; });
     movie.addEventListener("error", function () {
       stopMovie();
-      movieStatus.textContent = "The movie GIF could not load. You can view it using the Tenor link.";
+      movieStatus.textContent = "The movie GIF could not load. Choose Play movie GIF to try again.";
     });
 
     function openTicket() {

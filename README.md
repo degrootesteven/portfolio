@@ -31,9 +31,9 @@ Other homepage Easter eggs:
 - A gold ticket tile appears on one in twenty visits. It also appears when
   controls are unlocked; `TICKET` opens it directly. The dialog shows an original
   gold ticket design and a remotely hosted Tenor GIF of Charlie finding his
-  ticket in the 1971 film, with a source/attribution link. No movie file is stored
+  ticket in the 1971 film without a visible attribution footer. No movie file is stored
   in the repository. Close, Escape, or the backdrop dismisses it; Play/Pause
-  controls the GIF. Loading failures display an explicit error and source link.
+  controls the GIF. Loading failures display an explicit error and offer retry.
 
 Effects wait for pending flips, pause title rotation, and restore the current
 title afterward. Restore board also stops Pong. Leaving or hiding the page
