@@ -7,6 +7,7 @@ enabled, the contact form loads Google reCAPTCHA.
 Case-study galleries advance automatically and pause on interaction. Visitors can
 use Play to start them when reduced motion is enabled. Image right-click and drag
 are discouraged, but displayed images cannot be protected from copying.
+Each case study repeats its project role beneath the My role heading.
 
 The homepage board reveals the name and title together from left to right, then
 rotates titles every seven seconds using independently timed colored flaps. Section
