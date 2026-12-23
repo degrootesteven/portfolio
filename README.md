@@ -24,6 +24,12 @@ Outlined marquee words fill solid white on hover.
 The shared header name uses static split-flap cells on every page, keeping its
 homepage link and accessible name. Without JavaScript, it remains plain text.
 
+Case-study result numbers and the homepage product-launch cards use static
+black-and-gold split-flap readouts. Launch cards highlight IRONCLAW and Weiss
+using existing portfolio evidence, with links to the supporting experience and
+case study. Readouts preserve screen-reader text and stay readable without
+JavaScript; they do not join the hero's title rotation or Pong animation.
+
 ## Structure
 
 ```

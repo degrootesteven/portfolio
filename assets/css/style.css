@@ -281,6 +281,44 @@ img {
   margin-bottom: 8px;
 }
 
+.launch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.launch-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-alt);
+}
+
+.launch-card h3 { margin: 0 0 12px; }
+.launch-card h3 .vb-face {
+  background: linear-gradient(#1c1c20, #131316);
+  color: var(--accent);
+}
+
+.launch-client, .launch-card dd, .launch-result .label {
+  color: var(--text-dim);
+}
+
+.launch-card dl { margin: 24px 0; }
+.launch-card dt { margin-top: 16px; font-weight: 600; }
+.launch-card dd { margin: 4px 0 0; }
+.launch-result { margin-bottom: 24px; }
+.launch-result .vb-readout { --vb-cell: clamp(20px, 3vw, 32px); }
+.launch-result .num, .launch-result .label { display: block; }
+.launch-result .label { margin-top: 8px; font-size: 0.9rem; }
+.launch-link { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .launch-grid { grid-template-columns: 1fr; }
+  .launch-card { padding: 16px; }
+}
+
 .contact-cta .vb-heading.is-vb-heading { margin: 0 24px 16px; }
 
 @media (prefers-reduced-motion: reduce) {
