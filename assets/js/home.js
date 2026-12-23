@@ -128,6 +128,12 @@
     else face.style.removeProperty("--vb-color");
   }
 
+  function paintVbCell(c, ch, color) {
+    setVbFace(c.front, ch, color);
+    setVbFace(c.back, ch, color);
+    c.cur = ch;
+  }
+
   function flipVbCell(c, target, remaining, previousColor, onComplete) {
     var color = null;
     if (remaining > 0) {
@@ -187,12 +193,6 @@
     var dx = 0.7, dy = 0.35;
     var finished = false;
 
-    function paint(c, ch, color) {
-      setVbFace(c.front, ch, color);
-      setVbFace(c.back, ch, color);
-      c.cur = ch;
-    }
-
     function draw() {
       rows.forEach(function (cells, row) {
         cells.forEach(function (c, column) {
@@ -205,7 +205,7 @@
             ch = String((column === 9 ? leftScore : rightScore) % 10);
             color = null;
           }
-          paint(c, ch, color);
+          paintVbCell(c, ch, color);
         });
       });
     }
@@ -246,7 +246,7 @@
       clearTimeout(end);
       window.removeEventListener("pagehide", finish);
       rows.forEach(function (cells, row) {
-        cells.forEach(function (c, column) { paint(c, normal[row][column]); });
+        cells.forEach(function (c, column) { paintVbCell(c, normal[row][column]); });
       });
       board.classList.remove("is-pong");
       board.setAttribute("aria-label", label);
@@ -260,6 +260,7 @@
     var timer = setInterval(step, 140);
     var end = setTimeout(finish, 15000);
     window.addEventListener("pagehide", finish);
+    return finish;
   }
 
   function initVestaboard() {
@@ -285,40 +286,373 @@
       return buildVbRow(row, reduce ? padCenter(titles[0][i], vbColumns) : blank);
     });
 
-    if (reduce) return;
+    var rows = [nameCells].concat(titleCells);
+    var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var idx = 0, pending = 0, timer = null;
+    var ready = false, suspended = false, requested = null;
+    var effect = null, pongFinish = null;
+    var taps = 0, tapTimer = null, keys = "";
+    var controls = doc.createElement("div");
+    controls.className = "board-easter-eggs";
+    controls.hidden = true;
+    var menu = doc.createElement("div");
+    menu.className = "board-game-menu";
+    menu.hidden = true;
+    var status = doc.createElement("p");
+    status.className = "board-game-status";
+    status.setAttribute("role", "status");
+    var directions = doc.createElement("div");
+    directions.className = "board-arrows";
+    directions.hidden = true;
+    directions.setAttribute("role", "group");
+    directions.setAttribute("aria-label", "Snake directions");
 
-    function startRotation() {
-      if (titles.length < 2) return;
-      var idx = 0;
-      var pending = 0;
-      var timer;
-
-      function resumeRotation() {
-        timer = setInterval(changeTitle, 7000);
-      }
-
-      function changeTitle() {
-        if (pending) return;
-        if (Math.random() < 0.1) {
-          clearInterval(timer);
-          playVbPong(board, [nameCells].concat(titleCells), resumeRotation);
-          return;
-        }
-        idx = (idx + 1) % titles.length;
-        pending = titleCells.length;
-        titleCells.forEach(function (cells, i) {
-          flipVbRow(cells, padCenter(titles[idx][i], vbColumns), false, function () { pending--; });
-        });
-      }
-
-      resumeRotation();
+    function button(parent, text, className, callback) {
+      var control = doc.createElement("button");
+      control.type = "button";
+      control.textContent = text;
+      control.className = className;
+      control.addEventListener("click", callback);
+      parent.appendChild(control);
+      return control;
     }
+
+    button(menu, "Snake", "board-control", function () { requestEffect("snake"); });
+    button(menu, "Gold wave", "board-control", function () { requestEffect("celebration"); });
+    var quit = button(menu, "Restore board", "board-control", function () { restoreBoard(); });
+    var ticket = button(controls, "\u2605", "board-ticket", openTicket);
+    ticket.setAttribute("aria-label", "Open Wonka's Golden Ticket");
+    ticket.hidden = true;
+    controls.appendChild(menu);
+    controls.appendChild(directions);
+    controls.appendChild(status);
+    board.after(controls);
+
+    [["Up", 0, -1], ["Left", -1, 0], ["Down", 0, 1], ["Right", 1, 0]].forEach(function (direction) {
+      button(directions, direction[0], "board-control", function () {
+        if (effect && effect.turn) effect.turn(direction[1], direction[2]);
+      });
+    });
+
+    var dialog = doc.createElement("dialog");
+    dialog.className = "golden-dialog";
+    dialog.setAttribute("aria-labelledby", "golden-ticket-title");
+    var close = button(dialog, "Close ticket", "board-control golden-close", function () { dialog.close(); });
+    var heading = doc.createElement("h2");
+    heading.id = "golden-ticket-title";
+    heading.textContent = "You found the golden ticket!";
+    dialog.appendChild(heading);
+    var paper = doc.createElement("div");
+    paper.className = "golden-paper";
+    paper.textContent = "WONKA'S GOLDEN TICKET";
+    dialog.appendChild(paper);
+    var movie = doc.createElement("img");
+    movie.className = "golden-gif";
+    movie.alt = "Charlie discovering his golden ticket in Willy Wonka and the Chocolate Factory (1971).";
+    movie.hidden = true;
+    dialog.appendChild(movie);
+    var movieStatus = doc.createElement("p");
+    movieStatus.setAttribute("role", "status");
+    dialog.appendChild(movieStatus);
+    var playback = button(dialog, "Play movie GIF", "board-control", function () {
+      if (movie.hidden) playMovie();
+      else stopMovie();
+    });
+    var credit = doc.createElement("a");
+    credit.href = "https://tenor.com/view/golden-ticket-charlie-willy-wonka-and-the-chocolate-factory-smile-happy-gif-15411342";
+    credit.target = "_blank";
+    credit.rel = "noopener noreferrer";
+    credit.textContent = "View GIF and attribution on Tenor";
+    dialog.appendChild(credit);
+    doc.body.appendChild(dialog);
+
+    function playMovie() {
+      movieStatus.textContent = "Loading the movie GIF from Tenor.";
+      movie.hidden = false;
+      movie.src = "https://media1.tenor.com/m/YOkwSip30SEAAAAC/golden-ticket-charlie.gif";
+      playback.textContent = "Pause movie GIF";
+    }
+
+    function stopMovie() {
+      movie.hidden = true;
+      movie.removeAttribute("src");
+      playback.textContent = "Play movie GIF";
+      movieStatus.textContent = "Movie GIF paused.";
+    }
+
+    movie.addEventListener("load", function () { movieStatus.textContent = ""; });
+    movie.addEventListener("error", function () {
+      stopMovie();
+      movieStatus.textContent = "The movie GIF could not load. You can view it using the Tenor link.";
+    });
+
+    function openTicket() {
+      restoreBoard(false);
+      clearRotation();
+      dialog.showModal();
+      close.focus();
+      if (!motion.matches) playMovie();
+      else movieStatus.textContent = "Animation is paused for reduced motion. Choose Play movie GIF to watch.";
+    }
+
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      dialog.close();
+    });
+    dialog.addEventListener("close", function () {
+      stopMovie();
+      if (!suspended) ticket.focus({ preventScroll: true });
+      resumeRotation();
+    });
+
+    function unlock() {
+      controls.hidden = false;
+      menu.hidden = false;
+      ticket.hidden = false;
+    }
+
+    function clearRotation() {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    function resumeRotation() {
+      clearRotation();
+      if (motion.matches || !ready || suspended || doc.hidden || pending || effect ||
+          board.classList.contains("is-pong") || dialog.open || titles.length < 2) return;
+      timer = setInterval(changeTitle, 7000);
+    }
+
+    function restoreBoard(resume) {
+      requested = null;
+      if (effect) effect.finish(false);
+      if (pongFinish) pongFinish();
+      if (resume !== false) {
+        status.textContent = "Back to the regular board.";
+        resumeRotation();
+      }
+    }
+
+    function requestEffect(mode) {
+      if (mode === "night") {
+        controls.hidden = false;
+        menu.hidden = false;
+      } else unlock();
+      if (dialog.open) return;
+      if (!ready || pending) {
+        requested = mode;
+        status.textContent = "Your surprise will start when the tiles finish changing.";
+        return;
+      }
+      if (board.classList.contains("is-pong")) {
+        status.textContent = "Pong is playing. Choose Restore board to stop it, or try again after the match.";
+        return;
+      }
+      if (mode === "snake" && motion.matches) {
+        status.textContent = "Snake is disabled while reduced motion is on.";
+        return;
+      }
+      restoreBoard(false);
+      clearRotation();
+      var normal = rows.map(function (cells) { return cells.map(function (c) { return c.cur; }); });
+      var label = board.getAttribute("aria-label");
+      var tick = null, end = null, finished = false;
+      var score = 0;
+      var current = { finish: finish };
+      effect = current;
+      board.classList.add("is-" + mode);
+
+      function finish(resume) {
+        if (finished) return;
+        finished = true;
+        clearInterval(tick);
+        clearTimeout(end);
+        rows.forEach(function (cells, row) {
+          cells.forEach(function (c, column) { paintVbCell(c, normal[row][column]); });
+        });
+        board.classList.remove("is-" + mode);
+        board.setAttribute("aria-label", label);
+        directions.hidden = true;
+        effect = null;
+        status.textContent = mode === "snake" ? "Snake ended. Score: " + score + "." : "Back to the regular board.";
+        if (resume !== false) resumeRotation();
+      }
+
+      if (mode === "snake") {
+        var snake = [[4, 1], [3, 1], [2, 1]];
+        var dx = 1, dy = 0, nextX = 1, nextY = 0, turned = false;
+        var food;
+        directions.hidden = false;
+        current.turn = function (x, y) {
+          if (turned || (x === -dx && y === -dy)) return;
+          nextX = x;
+          nextY = y;
+          turned = true;
+        };
+        function placeFood() {
+          var free = [];
+          rows.forEach(function (cells, row) {
+            cells.forEach(function (c, column) {
+              if (!snake.some(function (part) { return part[0] === column && part[1] === row; })) free.push([column, row]);
+            });
+          });
+          if (!free.length) { finish(); return; }
+          food = free[Math.floor(Math.random() * free.length)];
+        }
+        function drawSnake() {
+          rows.forEach(function (cells, row) {
+            cells.forEach(function (c, column) {
+              var body = snake.some(function (part) { return part[0] === column && part[1] === row; });
+              var snack = food[0] === column && food[1] === row;
+              paintVbCell(c, "\u00a0", body ? "#c9a15a" : snack ? "#f3f2ee" : null);
+            });
+          });
+        }
+        function moveSnake() {
+          dx = nextX;
+          dy = nextY;
+          turned = false;
+          var head = [(snake[0][0] + dx + vbColumns) % vbColumns, (snake[0][1] + dy + rows.length) % rows.length];
+          var eating = head[0] === food[0] && head[1] === food[1];
+          var occupied = eating ? snake : snake.slice(0, -1);
+          if (occupied.some(function (part) { return part[0] === head[0] && part[1] === head[1]; })) { finish(); return; }
+          snake.unshift(head);
+          if (eating) {
+            score++;
+            placeFood();
+            status.textContent = "Snake score: " + score + ".";
+          } else snake.pop();
+          if (!finished) drawSnake();
+        }
+        board.setAttribute("aria-label", "Snake easter egg. Use arrow keys or the direction buttons. Edges wrap.");
+        status.textContent = "Snake: score 0. Use arrows or buttons; edges wrap. The game lasts up to 20 seconds.";
+        placeFood();
+        drawSnake();
+        tick = setInterval(moveSnake, 240);
+        end = setTimeout(finish, 20000);
+        board.scrollIntoView({ block: "center", behavior: "smooth" });
+        quit.focus({ preventScroll: true });
+      } else if (mode === "celebration") {
+        board.setAttribute("aria-label", "Celebration easter egg: a gold wave across the board.");
+        status.textContent = "A little gold celebration.";
+        var column = 0;
+        function wave() {
+          rows.forEach(function (cells, row) {
+            cells.forEach(function (c, i) {
+              paintVbCell(c, normal[row][i], motion.matches || (i >= column - 2 && i <= column) ? "#c9a15a" : null);
+            });
+          });
+          column++;
+        }
+        wave();
+        if (!motion.matches) tick = setInterval(wave, 90);
+        end = setTimeout(finish, 3000);
+      } else {
+        var message = mode === "night" ?
+          ["STILL MAKING THINGS", "AFTER HOURS", "IDEAS NEVER CLOCK OUT", ""] :
+          ["YOU FOUND", "THE CREATIVE", "DEPARTMENT", "WELCOME INSIDE"];
+        board.setAttribute("aria-label", message.join(" ").trim());
+        rows.forEach(function (cells, row) {
+          var text = padCenter(message[row], vbColumns);
+          cells.forEach(function (c, i) { paintVbCell(c, text[i] === " " ? "\u00a0" : text[i]); });
+        });
+        status.textContent = mode === "night" ? "Still making things. An after-hours surprise." : "You found the creative department!";
+        end = setTimeout(finish, 7000);
+      }
+    }
+
+    function changeTitle() {
+      if (pending || effect || suspended || doc.hidden || dialog.open) return;
+      if (Math.random() < 0.1) {
+        clearRotation();
+        pongFinish = playVbPong(board, rows, function () { pongFinish = null; resumeRotation(); });
+        return;
+      }
+      idx = (idx + 1) % titles.length;
+      pending = titleCells.length;
+      titleCells.forEach(function (cells, i) {
+        flipVbRow(cells, padCenter(titles[idx][i], vbColumns), false, function () {
+          pending--;
+          if (!pending && requested) requestEffect(requested);
+          else if (!pending && timer === null) resumeRotation();
+        });
+      });
+    }
+
+    var wordmark = doc.querySelector(".site-header .wordmark");
+    if (wordmark) wordmark.addEventListener("click", function (event) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
+      clearTimeout(tapTimer);
+      taps++;
+      if (taps === 5) { taps = 0; requestEffect("secret"); }
+      else tapTimer = setTimeout(function () { taps = 0; }, 3000);
+    });
+
+    doc.addEventListener("keydown", function (event) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+          (event.target.closest && event.target.closest("input, textarea, select, [contenteditable], dialog"))) return;
+      if (event.key === "Escape" && (effect || requested)) { event.preventDefault(); restoreBoard(); return; }
+      var arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+      if (effect && effect.turn && arrows[event.key]) {
+        event.preventDefault();
+        effect.turn.apply(null, arrows[event.key]);
+        return;
+      }
+      if (event.key.length !== 1) { keys = ""; return; }
+      keys = (keys + event.key.toUpperCase()).slice(-6);
+      if (keys.endsWith("SNAKE")) { keys = ""; requestEffect("snake"); }
+      else if (keys.endsWith("GOLD")) { keys = ""; requestEffect("celebration"); }
+      else if (keys.endsWith("TICKET")) { keys = ""; unlock(); openTicket(); }
+    });
+
+    function suspend(event) {
+      suspended = true;
+      clearRotation();
+      clearTimeout(tapTimer);
+      taps = 0;
+      keys = "";
+      restoreBoard(false);
+      if (dialog.open) dialog.close();
+    }
+    window.addEventListener("pagehide", suspend);
+    window.addEventListener("pageshow", function () { suspended = false; resumeRotation(); });
+    doc.addEventListener("visibilitychange", function () {
+      if (doc.hidden) suspend();
+      else { suspended = false; resumeRotation(); }
+    });
+    motion.addEventListener("change", function () {
+      if (motion.matches) {
+        clearRotation();
+        restoreBoard(false);
+        stopMovie();
+      } else resumeRotation();
+    });
+
+    function activateBoard() {
+      ready = true;
+      if (Math.random() < 0.05) {
+        controls.hidden = false;
+        ticket.hidden = false;
+      }
+      var hour = new Date().getHours();
+      if (requested) requestEffect(requested);
+      else if (!motion.matches && !suspended && !doc.hidden && (hour >= 22 || hour < 5) && Math.random() < 0.25) requestEffect("night");
+      else resumeRotation();
+    }
+
+    if (reduce) { activateBoard(); return; }
 
     function revealBoard() {
       var remaining = titleCells.length + 1;
       function rowComplete() {
         remaining--;
-        if (!remaining) startRotation();
+        if (!remaining) activateBoard();
       }
       flipVbRow(nameCells, nameText, true, rowComplete, 50);
       titleCells.forEach(function (cells, i) {

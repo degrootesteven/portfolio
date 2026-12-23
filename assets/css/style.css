@@ -339,6 +339,96 @@ img {
 .launch-result .label { margin-top: 8px; font-size: 0.9rem; }
 .launch-link { color: var(--accent); }
 
+.board-easter-eggs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: -12px 0 24px;
+}
+
+.board-game-menu, .board-arrows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.board-control {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.board-control:hover { border-color: var(--accent); color: var(--accent); }
+.board-control:focus-visible, .board-ticket:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.board-ticket {
+  position: relative;
+  width: 44px;
+  min-height: 56px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: linear-gradient(var(--accent) 49%, #9d783d 50%, var(--accent) 52%);
+  color: var(--bg);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.board-game-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.golden-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.golden-dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
+.golden-dialog h2 { font-family: var(--font-head); font-size: 1.5rem; }
+.golden-close { display: block; margin-left: auto; }
+.golden-dialog a { display: block; margin-top: 16px; color: var(--accent); }
+
+.golden-paper {
+  padding: 28px 20px;
+  border: 5px double #594019;
+  border-radius: 6px;
+  background: linear-gradient(125deg, #dfbd76, #c9a15a 45%, #efcf8c);
+  color: #241a0c;
+  font-family: var(--font-head);
+  font-size: clamp(1.25rem, 4vw, 2rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.golden-gif {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border-radius: 6px;
+}
+
+.board-easter-eggs[hidden], .board-game-menu[hidden], .board-arrows[hidden],
+.board-ticket[hidden], .golden-gif[hidden] { display: none; }
+
 @media (max-width: 720px) {
   .launch-grid { grid-template-columns: 1fr; }
   .launch-card { padding: 16px; }

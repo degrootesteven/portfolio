@@ -16,6 +16,32 @@ Before each title change, the main board has a one-in-ten chance of playing a
 then resumes rotation and checks again before later title changes.
 Both paddles track the ball fast enough to sustain rallies on the four-row court.
 The easter egg is disabled for reduced motion and never affects the static header.
+
+Other homepage Easter eggs:
+- Tap/click the header name five times, with no more than three seconds between
+  taps, to reveal the creative-department message and unlock the board controls.
+  A normal unmodified homepage-name click scrolls to the top; modified links
+  retain normal browser behavior. Other pages keep their usual homepage links.
+- Type `SNAKE` outside form fields to start a game, or use the unlocked Snake
+  button. Arrow keys and touch direction buttons steer; edges wrap. Games end
+  on self-collision, after 20 seconds, with Escape, or with Restore board.
+- Type `GOLD` or select Gold wave for a three-second celebration.
+- Between 10pm and 5am in the visitor's local time, a quarter of visits reveal a
+  seven-second after-hours message instead of immediately starting rotation.
+- A gold ticket tile appears on one in twenty visits. It also appears when
+  controls are unlocked; `TICKET` opens it directly. The dialog shows an original
+  gold ticket design and a remotely hosted Tenor GIF of Charlie finding his
+  ticket in the 1971 film, with a source/attribution link. No movie file is stored
+  in the repository. Close, Escape, or the backdrop dismisses it; Play/Pause
+  controls the GIF. Loading failures display an explicit error and source link.
+
+Effects wait for pending flips, pause title rotation, and restore the current
+title afterward. Restore board also stops Pong. Leaving or hiding the page
+cleans up games and media; returning resumes rotation. Reduced motion disables
+Snake, automatic after-hours messages, and rotating titles; gold waves remain
+static and the movie GIF requires an explicit Play action. The main board never
+starts an effect while Pong is playing; it tells visitors to stop or finish it.
+
 The favicon uses the same colored flaps, with a static icon when motion is
 reduced or JavaScript is unavailable. Favicon animation support varies by browser.
 
