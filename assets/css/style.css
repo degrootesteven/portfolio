@@ -38,7 +38,7 @@ body::before {
   background-image:
     linear-gradient(to right, transparent 52px, var(--bg) 52px),
     linear-gradient(to bottom, transparent 68px, var(--bg) 68px),
-    linear-gradient(to bottom, #19191d 0 33px, #0d0d10 33px 35px, #161619 35px);
+    linear-gradient(to bottom, #101013 0 33px, #0b0b0d 33px 35px, #0e0e11 35px);
   background-size: 56px 72px;
 }
 

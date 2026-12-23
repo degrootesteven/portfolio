@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.body.prepend(backgroundBoard);
     var backgroundCells = new Map();
     var backgroundFrame = null;
-    var backgroundColors = ["rgba(201, 161, 90, 0.22)", "rgba(110, 139, 119, 0.22)", "rgba(115, 129, 165, 0.22)"];
+    var backgroundColors = ["rgba(201, 161, 90, 0.1)", "rgba(110, 139, 119, 0.1)", "rgba(115, 129, 165, 0.1)"];
 
     function resizeBackgroundBoard() {
       var scale = Math.min(window.devicePixelRatio || 1, 2);
